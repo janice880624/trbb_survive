@@ -1,6 +1,25 @@
 // 換期時只要改這一行，名稱要跟試算表下方的分頁一模一樣
 const MAIN_SHEET = '第20期-鐵人生存戰';
 
+// 固定讀寫「指令碼屬性」SHEET_ID 指定的試算表，不受這支程式綁在哪份試算表影響。
+// 編號不寫在這裡，因為 GitHub repo 是公開的，而試算表內有組長通行碼。
+function openSheet_() {
+  const id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  if (!id) throw new Error('尚未設定指令碼屬性 SHEET_ID');
+  return SpreadsheetApp.openById(id.trim());
+}
+
+// 部署前在編輯器手動執行，從執行記錄確認讀到的是哪一份（只讀，不會改資料）
+function checkSheet() {
+  const ss = openSheet_();
+  const sheet = ss.getSheetByName(MAIN_SHEET);
+  if (!sheet) throw new Error('「' + ss.getName() + '」裡找不到分頁：' + MAIN_SHEET);
+  const names = sheet.getRange(4, 2, sheet.getLastRow() - 3, 1).getValues().filter(r => String(r[0]).trim());
+  Logger.log('試算表：' + ss.getName());
+  Logger.log('網址：' + ss.getUrl());
+  Logger.log('選手人數：' + names.length + '，第 1 週開始日：' + sheet.getRange(2, 29).getDisplayValue());
+}
+
 /**
  * 優化版 GET: 支援分段讀取以提升效能
  */
@@ -14,7 +33,7 @@ function doGet(e) {
     // 0. 讀取請假週次
     if (action === 'leave') return getLeave_(e.parameter.name);
 
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ss = openSheet_();
     const sheet = ss.getSheetByName(MAIN_SHEET);
     const lastRow = sheet.getLastRow();
     if (lastRow < 4) return createResponse([]);
@@ -105,7 +124,7 @@ function doPost(e) {
     // 請假 / 取消請假（不寫入回報資料）
     if (params.action === 'leave') return saveLeave_(params);
 
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ss = openSheet_();
     const sheet = ss.getSheetByName(MAIN_SHEET);
     const data = sheet.getDataRange().getValues();
     const nameToFind = params.userName;
@@ -143,7 +162,7 @@ const LEAVE_SHEET = '請假紀錄';
 const LEAVE_COLOR = '#f4a6a6'; // 請假週的底色
 
 function leaveSheet_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = openSheet_();
   let sheet = ss.getSheetByName(LEAVE_SHEET);
   if (!sheet) {
     sheet = ss.insertSheet(LEAVE_SHEET, ss.getSheets().length); // 放在最後面
@@ -182,7 +201,7 @@ function saveLeave_(body) {
 
 // 主表該週 22 格（21 格回報 + 次數）上色或還原，回傳上色前的底色
 function paintLeave_(name, week, leave, oldRow) {
-  const main = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(MAIN_SHEET);
+  const main = openSheet_().getSheetByName(MAIN_SHEET);
   const names = main.getRange(1, 2, main.getLastRow(), 1).getValues();
   const r = names.findIndex((row, n) => n >= 3 && String(row[0]).trim() === name);
   if (r < 0) throw new Error('找不到選手：' + name);
@@ -205,7 +224,7 @@ function paintLeave_(name, week, leave, oldRow) {
 const ROLE_SHEET = '組長權限';
 
 function teamView_(body) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ss = openSheet_();
   let roles = ss.getSheetByName(ROLE_SHEET);
   if (!roles) {
     roles = ss.insertSheet(ROLE_SHEET, ss.getSheets().length);
@@ -248,7 +267,7 @@ function teamView_(body) {
 // ===== 戰況儀表板 =====
 // 直接回傳分頁上看到的文字，公式與 C3 基準週都以試算表為準
 function getDashboard_() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('戰況儀表板');
+  const sheet = openSheet_().getSheetByName('戰況儀表板');
   if (!sheet) return createResponse({ error: '找不到「戰況儀表板」分頁' });
   return createResponse({ dashboardFeature: true, rows: sheet.getDataRange().getDisplayValues() });
 }
