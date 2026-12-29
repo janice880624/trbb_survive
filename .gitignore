@@ -1,0 +1,3 @@
+# 後台程式不放公開 repo
+*.gs
+worker.js
