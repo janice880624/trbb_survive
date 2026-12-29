@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TRBB 生存戰第20期</title>
+    <meta name="theme-color" content="#37474f">
+    <script>
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem("trbb_theme"); } catch (e) {}
+            if (t !== "light" && t !== "dark") t = "light"; // 預設淺色
+            document.documentElement.setAttribute("data-theme", t);
+            var m = document.querySelector('meta[name="theme-color"]');
+            if (m) m.setAttribute("content", t === "dark" ? "#37474f" : "#37474f");
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+        body { font-family: 'Noto Sans TC', sans-serif; -webkit-tap-highlight-color: transparent; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .bg-tri-gradient { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); }
+        .custom-scroll::-webkit-scrollbar { width: 4px; }
+        .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+        @keyframes celebrate { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        .animate-celebrate { animation: celebrate 0.5s ease-in-out infinite; }
+        @keyframes bounce-in { 0% { transform: scale(0.3); opacity: 0; } 50% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+        .animate-success { animation: bounce-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        option:disabled { color: #cbd5e1; background-color: #f8fafc; }
+
+        /* ===== 專業儀表板主題（淺色 / 暗色）===== */
+        :root { --page:#f4f6f8; --soft:#eef1f4; --card:#ffffff; --card2:#e3e8ec; --hover:#d5dce2; --line:#dde3e8;
+                --ink:#263238; --mist:#607d8b; --dim:#a7b4bc; --accent:#1789c9; --on-accent:#ffffff; --candle:#29b6f6;
+                --weekend:#f0f4f7; --bar:rgba(255,255,255,.92); --field:rgba(255,255,255,.7);
+                --ok:#26a69a; --ok-bg:rgba(38,166,154,.1); --ok-ink:#00796b; --bad:#ec407a; --bad-bg:rgba(236,64,122,.08); --bad-ink:#c2185b; color-scheme: light; }
+        :root[data-theme="dark"] { --page:#12181c; --soft:#1a2227; --card:#1f282e; --card2:#2a353c; --hover:#35434b; --line:#303c44;
+                --ink:#eceff1; --mist:#90a4ae; --dim:#5b6e79; --accent:#3aa5e0; --on-accent:#06202f;
+                --weekend:#232e35; --bar:rgba(18,24,28,.9); --field:rgba(18,24,28,.55);
+                --ok-ink:#80cbc4; --bad-ink:#f48fb1; color-scheme: dark; }
+        html body { background: var(--page); color: var(--ink); }
+        html body *, html body ::before, html body ::after { border-color: var(--line); }
+        html body nav.bg-white { background:#37474f !important; border-color:#37474f; }
+        nav .text-slate-800, nav i, nav svg.lucide { color:#fff !important; }
+
+        .bg-white { background-color: var(--card) !important; }
+        .bg-white\/90 { background-color: var(--bar) !important; }
+        .bg-white\/60 { background-color: var(--field) !important; }
+        .bg-slate-50, .active\:bg-slate-50:active { background-color: var(--soft) !important; }
+        .bg-slate-100, .hover\:bg-slate-100:hover { background-color: var(--card2) !important; }
+        .bg-slate-200, .hover\:bg-slate-200:hover { background-color: var(--hover) !important; }
+        .border-slate-100, .border-slate-200 { border-color: var(--line) !important; }
+        .border-transparent { border-color: transparent !important; }
+        .text-slate-900, .text-slate-800, .text-slate-700 { color: var(--ink) !important; }
+        .text-slate-500, .text-slate-400 { color: var(--mist) !important; }
+        .text-slate-300 { color: var(--dim) !important; }
+        .text-blue-600 { color: var(--accent) !important; }
+        .text-blue-300 { color: #b3e5fc !important; }
+        .bg-blue-600 { background-color: var(--accent) !important; color: var(--on-accent) !important; }
+        .border-blue-600 { border-color: var(--accent) !important; border-top-color: transparent !important; }
+        .focus\:ring-blue-500:focus { --tw-ring-color: var(--accent) !important; }
+        input::placeholder { color: var(--dim); }
+        .bg-amber-50\/60 { background-color: var(--weekend) !important; }
+        .bg-amber-200 { background-color: #b0bec5 !important; color: #1c272c !important; }
+        .bg-slate-900 { background-color: #37474f !important; }
+        .border-green-500 { border-color: var(--ok) !important; }
+        .bg-green-50 { background-color: var(--ok-bg) !important; }
+        .text-green-700, .text-green-600 { color: var(--ok-ink) !important; }
+        .ring-green-500\/5 { --tw-ring-color: var(--ok-bg) !important; }
+        .border-red-500 { border-color: var(--bad) !important; }
+        .bg-red-50 { background-color: var(--bad-bg) !important; }
+        .text-red-700 { color: var(--bad-ink) !important; }
+        .bg-yellow-50 { background-color: rgba(23,137,201,.12) !important; }
+        .border-yellow-100 { border-color: rgba(23,137,201,.35) !important; }
+
+        /* 達標面板：未達標＝深灰藍，達標＝青綠 */
+        .bg-tri-gradient { background: #37474f; }
+        .status-panel-ref.bg-green-600 { background: #00897b !important; }
+        .status-ring circle { fill:none; stroke-width:9; }
+        .status-ring .bg { stroke:rgba(255,255,255,.18); }
+        .status-ring .fg { stroke:#fff; stroke-linecap:round; transform:rotate(-90deg); transform-origin:50% 50%; transition:stroke-dasharray .4s; }
+
+        .custom-scroll::-webkit-scrollbar-thumb { background: var(--hover) !important; }
+        option { background: var(--card); color: var(--ink); }
+        option:disabled { color: var(--dim) !important; background-color: var(--soft) !important; }
+
+        /* ===== 戰況儀表板 ===== */
+        #page-board { max-width:75rem; margin:0 auto; padding:16px 16px 40px; }
+        .bd-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px; }
+        .bd-head h2 { font-size:20px; font-weight:900; }
+        .bd-head span, .bd-hint, .bd-card small { font-size:11px; color:var(--mist); font-weight:700; }
+        .bd-kpis { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+        .bd-kpis > div > span { display:block; text-align:center; font-size:12px; margin-bottom:4px; color:var(--mist); }
+        .bd-tile { color:#fff; border-radius:6px; padding:14px 12px; min-height:84px; }
+        .bd-tile strong { display:block; font-size:21px; font-weight:700; }
+        .bd-tile em { font-style:normal; font-size:11px; background:rgba(0,0,0,.22); border-radius:99px; padding:1px 8px; }
+        .bd-tile em:empty { display:none; }
+        .teal { background:#26a69a; } .pink { background:#ec407a; } .blue { background:#29b6f6; } .purple { background:#7e3f98; }
+        .bd-grid { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
+        .bd-grid.two, .bd-grid.wide { margin-bottom:14px; }
+        .bd-card { display:block; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:16px; margin-bottom:14px; min-width:0; }
+        .bd-grid .bd-card { margin-bottom:0; }
+        .bd-card h3, .bd-card summary { font-weight:700; font-size:14px; margin-bottom:10px; }
+        .bd-card summary { cursor:pointer; margin:0; }
+        .bd-chart h4 { font-size:12px; font-weight:700; } .bd-chart h4 small { margin-left:4px; }
+        .bd-cols { display:flex; align-items:flex-end; gap:3px; height:120px; border-bottom:1px solid var(--line); margin-bottom:16px; }
+        .bd-cols div { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; position:relative; }
+        .bd-cols i { width:100%; border-radius:3px 3px 0 0; }
+        .bd-cols b { font-size:9px; font-weight:400; color:var(--mist); }
+        .bd-cols span { position:absolute; bottom:-15px; font-size:9px; color:var(--mist); }
+        .bd-rings { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; text-align:center; }
+        .bd-ring svg { width:100%; max-width:108px; margin:0 auto; display:block; }
+        .bd-ring circle { fill:none; stroke-width:6; } .bd-ring .bg { stroke:var(--card2); }
+        .bd-ring .fg { stroke:#1789c9; transform:rotate(-90deg); transform-origin:50% 50%; }
+        .bd-ring text { text-anchor:middle; font-size:21px; fill:var(--ink); }
+        .bd-ring span { font-size:11px; color:var(--mist); }
+        .bd-goal { margin-bottom:12px; }
+        .bd-goal > div:first-child { display:flex; justify-content:space-between; font-size:13px; }
+        .bd-bar { height:8px; border-radius:9px; background:var(--card2); overflow:hidden; margin:6px 0 4px; }
+        .bd-bar i { display:block; height:100%; background:#1789c9; }
+        .bd-hbar { display:grid; grid-template-columns:28px 1fr 56px; align-items:center; gap:8px; font-size:12px; padding:3px 0; }
+        .bd-hbar > div { background:var(--card2); height:12px; border-radius:3px; overflow:hidden; }
+        .bd-hbar i { display:block; height:100%; background:#26a69a; }
+        .bd-hbar b { text-align:right; font-weight:700; }
+        .bd-scroll { overflow-x:auto; }
+        .bd-card table { width:100%; border-collapse:collapse; font-size:12px; white-space:nowrap; }
+        .bd-card th { color:var(--mist); font-weight:700; }
+        .bd-card th, .bd-card td { padding:8px; text-align:left; border-bottom:1px solid var(--line); }
+        .bd-card td small { display:block; }
+        .bd-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+        .bd-chips span { background:var(--soft); border-radius:4px; padding:4px 10px; font-size:12px; }
+        .bd-note { text-align:center; color:var(--mist); font-size:13px; padding:20px; }
+        @media (min-width:768px) { .bd-kpis { grid-template-columns:repeat(6,minmax(0,1fr)); } .bd-grid, .bd-grid.two { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media (min-width:1024px) { .bd-grid.wide { grid-template-columns:minmax(0,3fr) minmax(0,2fr); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 pb-32 transition-colors duration-300">
+
+    <script>
+        // --- 請確認此 URL 為最新部署網址 ---
+        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyyw_xWC_4gGFZosx5yGaZ8M8LAjEg6HX7-IzpzY7S96IVwBuZRQQ3wDuSey_mc-iOU/exec"; 
+        const USER_KEY = "trbb_user_remember";
+    </script>
+
+    <!-- Header -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50 px-4 py-3 shadow-sm h-[52px] flex items-center">
+        <div class="max-w-5xl mx-auto w-full flex justify-between items-center text-left">
+            <div class="flex items-center gap-2">
+                <i data-lucide="activity" class="text-blue-600 w-5 h-5"></i>
+                <span class="font-black text-base md:text-xl tracking-tight text-slate-800 uppercase leading-none"><span class="hidden md:inline">第 20 期 TRBB 鐵人生存戰</span><span class="md:hidden">TRBB 20</span></span>
+            </div>
+            <div class="flex gap-1 md:gap-2 items-center">
+                <button onclick="toggleTheme()" id="themeToggle" aria-label="切換淺色／暗色" title="切換淺色／暗色" class="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-xl text-blue-600 bg-slate-100 hover:bg-slate-200 transition-all"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+                <button onclick="switchTab('report')" id="tab-report-btn" class="px-3 md:px-4 py-1.5 rounded-xl text-xs md:text-sm font-black transition-all bg-blue-600 text-white shadow-md">回報</button>
+                <button onclick="switchTab('board')" id="tab-board-btn" class="px-3 md:px-4 py-1.5 rounded-xl text-xs md:text-sm font-black transition-all text-slate-400 bg-slate-100 hover:bg-slate-200">戰況</button>
+                <button onclick="switchTab('results')" id="tab-results-btn" class="px-3 md:px-4 py-1.5 rounded-xl text-xs md:text-sm font-black transition-all text-slate-400 bg-slate-100 hover:bg-slate-200">英雄榜</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要內容區 -->
+    <main id="page-report" class="max-w-5xl mx-auto p-4 md:p-6 space-y-4 md:space-y-6 text-left">
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-6 items-start">
+            <div class="lg:col-span-1 grid grid-cols-2 lg:grid-cols-1 gap-3 text-left">
+                <div class="bg-white p-3 md:p-4 rounded-2xl border border-slate-100 shadow-sm overflow-hidden text-left">
+                    <span class="text-[9px] md:text-[10px] font-bold text-slate-400 uppercase mb-1 block tracking-wider">賽程週次</span>
+                    <select id="weekSelect" onchange="handleContextChange()" class="w-full bg-transparent font-black text-slate-800 border-none p-0 outline-none cursor-pointer text-sm md:text-base">
+                        <option value="2">第 1 週 12/28 ~ 1/3</option>
+                        <option value="3">第 2 週 1/4 ~ 1/10</option>
+                        <option value="4">第 3 週 1/11 ~ 1/17</option>
+                        <option value="5">第 4 週 1/18 ~ 1/24</option>
+                        <option value="6">第 5 週 1/25 ~ 1/31</option>
+                        <option value="7">第 6 週 2/1 ~ 2/7</option>
+                        <option value="8">第 7 週 2/8 ~ 2/14</option>
+                        <option value="9">第 8 週 2/15 ~ 2/21</option>
+                        <option value="10">第 9 週 2/22 ~ 2/28</option>
+                        <option value="11">第 10 週 3/1 ~ 3/7</option>
+                    </select>
+                </div>
+                <div onclick="openNameModal()" class="bg-white p-3 md:p-4 rounded-2xl border border-slate-100 shadow-sm cursor-pointer active:bg-slate-50 min-h-[56px] flex flex-col justify-center text-left overflow-hidden">
+                    <span class="text-[9px] md:text-[10px] font-bold text-slate-400 uppercase mb-0.5 block tracking-wider">選手姓名</span>
+                    <span id="displayName" class="font-black text-blue-600 block text-xs md:text-base italic leading-tight break-words">讀取名單中...</span>
+                </div>
+                <button type="button" id="leaveBtn" onclick="toggleLeave()" disabled class="col-span-2 lg:col-span-1 w-full p-3 md:p-4 rounded-2xl border border-slate-200 shadow-sm font-black text-sm md:text-base bg-slate-100 text-slate-400 transition-all">本週請假</button>
+            </div>
+
+            <!-- 達標面板 -->
+            <div class="hidden lg:block lg:col-span-2">
+                <section id="statusPanel-desktop" class="status-panel-ref rounded-[32px] p-8 shadow-xl text-white transition-all duration-500 bg-tri-gradient overflow-hidden flex flex-col justify-center min-h-[160px] relative text-left">
+                    <div class="relative z-10">
+                        <p class="text-white/50 text-[10px] font-bold tracking-[2px] uppercase">本週達標次數</p>
+                        <div class="flex items-baseline gap-2 mt-1 text-left">
+                            <h2 class="totalTimesDisplay-ref text-7xl font-black transition-all">0</h2>
+                            <span class="text-xl font-bold opacity-40 uppercase">Times</span>
+                        </div>
+                        <p class="targetTip-ref text-xs mt-2 font-bold text-blue-300 transition-all italic text-left">門檻：游 750m / 騎 20km / 跑 5km</p>
+                    </div>
+                    
+                    <div class="statusIcon-ref absolute right-8 top-1/2 -translate-y-1/2"><svg class="status-ring w-32 h-32" viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="43"/><circle class="fg" cx="50" cy="50" r="43" pathLength="100" stroke-dasharray="0 100"/></svg></div>
+                </section>
+            </div>
+        </div>
+
+        <section id="statusPanel-mobile" class="lg:hidden status-panel-ref rounded-2xl p-3 shadow-lg text-white transition-all duration-300 bg-tri-gradient sticky top-[52px] z-40 overflow-hidden flex items-center min-h-[64px] border-b border-white/10 mx-[-4px] text-left">
+            <div class="relative z-10 flex items-center gap-3 w-full px-1 text-left">
+                <div class="statusIcon-ref shrink-0 text-left"><svg class="status-ring w-9 h-9" viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="43"/><circle class="fg" cx="50" cy="50" r="43" pathLength="100" stroke-dasharray="0 100"/></svg></div>
+                <div class="flex-1 flex items-center justify-between text-left">
+                    <div class="flex flex-col text-left">
+                        <p class="text-white/70 text-[10px] font-black tracking-wider uppercase text-left">本週達標次數</p>
+                        <p class="targetTip-ref text-[11px] font-bold text-blue-300 transition-all italic leading-tight mt-0.5 text-left whitespace-nowrap">門檻：游 750m / 騎 20km / 跑 5km</p>
+                    </div>
+                    <div class="flex items-baseline gap-1 shrink-0 ml-2 text-left">
+                        <h2 class="totalTimesDisplay-ref text-2xl font-black transition-all text-left">0</h2>
+                        <span class="text-[10px] font-bold opacity-40 uppercase text-left">Times</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div id="daysContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 pt-2 text-left"></div>
+
+        <footer class="mt-8 pt-4 border-t border-slate-200 text-[10px] text-slate-400 text-center pb-8">
+            <p>Copyright © 2026 Janice. All rights reserved.</p>
+        </footer>
+    </main>
+
+    <!-- 英雄榜頁面 -->
+    <main id="page-results" class="hidden max-w-5xl mx-auto p-4 md:p-6 space-y-6 pb-32 text-left">
+        <div class="flex flex-col md:flex-row gap-4 items-center justify-between text-left">
+            <h2 class="text-xl md:text-2xl font-black text-slate-800 flex items-center gap-2 italic leading-none text-left">三鐵英雄榜</h2>
+            <div class="flex gap-2 w-full md:w-auto text-left">
+                <select id="resultWeekSelect" onchange="renderRankings()" class="flex-1 md:flex-none bg-white border border-slate-200 p-2 md:p-2.5 rounded-xl text-xs md:text-sm font-black focus:ring-2 focus:ring-blue-500 outline-none text-left">
+                    <option value="overall">開賽至今總累計</option>
+                        <option value="2">第 1 週 12/28 ~ 1/3</option>
+                        <option value="3">第 2 週 1/4 ~ 1/10</option>
+                        <option value="4">第 3 週 1/11 ~ 1/17</option>
+                        <option value="5">第 4 週 1/18 ~ 1/24</option>
+                        <option value="6">第 5 週 1/25 ~ 1/31</option>
+                        <option value="7">第 6 週 2/1 ~ 2/7</option>
+                        <option value="8">第 7 週 2/8 ~ 2/14</option>
+                        <option value="9">第 8 週 2/15 ~ 2/21</option>
+                        <option value="10">第 9 週 2/22 ~ 2/28</option>
+                        <option value="11">第 10 週 3/1 ~ 3/7</option>
+                </select>
+                <select id="resultGroupSelect" onchange="renderRankings()" class="flex-1 md:flex-none bg-white border border-slate-200 p-2 md:p-2.5 rounded-xl text-xs md:text-sm font-black focus:ring-2 focus:ring-blue-500 outline-none text-left">
+                    <option value="all">全體選手</option>
+                </select>
+            </div>
+        </div>
+        <div id="rankingsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 text-left"></div>
+        <footer class="mt-8 pt-4 border-t border-slate-200 text-[10px] text-slate-400 text-center pb-8">
+            <p>Copyright © 2026 Janice. All rights reserved.</p>
+        </footer>
+    </main>
+
+    <!-- 戰況儀表板 -->
+    <main id="page-board" class="hidden"><div id="boardContent"></div></main>
+
+    <!-- 底部提交欄 -->
+    <div id="submitBar" class="fixed bottom-0 left-0 right-0 p-3 md:p-4 bg-white/90 backdrop-blur-lg border-t border-slate-100 z-50">
+        <div class="max-w-md mx-auto">
+            <button onclick="handleSubmit()" id="submitBtn" class="w-full py-3 md:py-5 rounded-2xl md:rounded-3xl font-black text-base md:text-xl flex items-center justify-center gap-2 shadow-xl bg-slate-200 text-slate-400 transition-all duration-300 text-left" disabled>
+                <i data-lucide="send" class="w-5 h-5 md:w-6 h-6 text-left"></i>
+                <span id="submitBtnText">請選取姓名</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 選手選擇 Modal -->
+    <div id="nameModal" class="fixed inset-0 bg-black/60 z-[100] hidden items-center justify-center p-4 backdrop-blur-sm text-left">
+        <div id="modalContent" class="bg-white w-full max-w-md rounded-[28px] max-h-[80vh] flex flex-col shadow-2xl transition-all scale-95 opacity-0 duration-200 overflow-hidden text-left">
+            <div class="p-5 md:p-6 flex justify-between items-center border-b border-slate-100 flex-shrink-0 text-left">
+                <div class="flex flex-col pr-4 overflow-hidden text-left">
+                    <h3 id="modalTitle" class="font-black text-lg md:text-xl tracking-tight text-slate-800 truncate text-left">選擇選手</h3>
+                    <div id="modalBreadcrumb" class="hidden text-[11px] font-bold text-blue-600 uppercase flex items-center gap-1 mt-1 text-left text-left">
+                        <span onclick="resetSelection()" class="cursor-pointer underline decoration-2 text-left text-left">重選組別</span>
+                        <i data-lucide="chevron-right" class="w-3 h-3 text-left text-left"></i>
+                        <span id="currentSelectedGroup" class="text-slate-400 truncate max-w-[100px] text-left text-left"></span>
+                    </div>
+                </div>
+                <button onclick="closeNameModal()" class="p-2.5 bg-slate-100 rounded-full hover:bg-slate-200 transition-colors flex-shrink-0 text-left text-left"><i data-lucide="x" class="w-5 h-5 text-slate-500"></i></button>
+            </div>
+            <div id="searchContainer" class="p-4 bg-slate-50 hidden flex-shrink-0 text-left text-left text-left text-left">
+                <div class="relative text-left text-left text-left">
+                    <i data-lucide="search" class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4 text-left text-left"></i>
+                    <input id="nameSearch" oninput="renderSelection()" class="w-full pl-10 pr-4 py-2.5 md:py-3 bg-white rounded-2xl shadow-sm outline-none font-bold text-sm md:text-base focus:ring-2 focus:ring-blue-500 text-left text-left text-left" placeholder="搜尋姓名...">
+                </div>
+            </div>
+            <div id="selectionList" class="overflow-y-auto p-3 md:p-4 flex-1 custom-scroll bg-white text-left text-left text-left"></div>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div id="loader" class="fixed inset-0 bg-black/40 backdrop-blur-[2px] z-[200] hidden items-center justify-center p-6 text-center text-left text-left text-left">
+        <div class="bg-white rounded-[24px] p-8 flex flex-col items-center shadow-2xl border border-white/20 animate-in fade-in zoom-in duration-300 max-w-[260px] w-full min-h-[220px] justify-center text-center text-left text-left text-left">
+            <div id="loader-spinner" class="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin text-left text-left"></div>
+            <div id="loader-success" class="hidden flex flex-col items-center animate-success text-left text-left text-left text-left text-left text-left text-left"><i data-lucide="check" class="w-12 h-12 text-green-600 stroke-[3] text-left text-left text-left text-left text-left text-left"></i></div>
+            <p id="loaderText" class="mt-6 font-black text-slate-800 tracking-wider text-sm italic text-left text-left text-left text-left text-left text-left">資料處理中...</p>
+        </div>
+    </div>
+
+    <script>
+        const THRESHOLDS = { swim: 750, bike: 20, run: 5 };
+        const WEEK_START_DATES = {
+            2: "2026/12/28", 3: "2027/01/04", 4: "2027/01/11", 5: "2027/01/18", 6: "2027/01/25", 7: "2027/02/01", 8: "2027/02/08", 9: "2027/02/15", 10: "2027/02/22", 11: "2027/03/01"
+        };
+
+        let state = { 
+            memberList: [], // 僅儲存姓名組別 (快速)
+            leaderboardData: [], // 英雄榜數據 (大數據，按需載入)
+            currentUserData: null, // 當前選中選手的數據 (按需載入)
+            groups: [], 
+            selectedGroup: null, 
+            selectedName: '', 
+            weekNumber: 2, 
+            days: [],
+            leaveWeeks: null, // 該選手已請假的週次；null = 尚未讀到或後台未啟用
+            leaveStatus: 'idle' // idle / loading / ready / unavailable
+        };
+
+        function resetDaysState() {
+            state.days = Array.from({length: 7}, (_, i) => ({ 
+                id: i+1, name: ['週一','週二','週三','週四','週五','週六','週日'][i],
+                swim: '', bike: '', run: '' 
+            }));
+        }
+
+        function getFormattedDate(weekNum, dayIdx) {
+            const startDateStr = WEEK_START_DATES[weekNum];
+            if (!startDateStr) return "";
+            const d = new Date(startDateStr);
+            d.setDate(d.getDate() + dayIdx);
+            return (d.getMonth() + 1) + "/" + d.getDate();
+        }
+
+        // --- 核心優化：優先抓取名單 ---
+        window.onload = async () => { 
+            resetDaysState(); 
+            renderThemeIcon();
+            lucide.createIcons(); 
+            checkWeekAvailability();
+            
+            // 優先從本機抓取名單快取
+            const cachedMembers = localStorage.getItem("trbb_members_cache");
+            if (cachedMembers) {
+                state.memberList = JSON.parse(cachedMembers);
+                updateGroups();
+                applyRememberedUser(); // 如果手機有記住人，先執行這步
+            }
+
+            // 非同步抓取最新名單 (秒開)
+            await syncMemberList(); 
+            renderDays(); 
+        };
+
+        function updateGroups() {
+            state.groups = [...new Set(state.memberList.map(item => item.group))].sort();
+            const gSelect = document.getElementById('resultGroupSelect');
+            if(gSelect) gSelect.innerHTML = '<option value="all">全體選手</option>' + state.groups.map(g => `<option value="${g}">${g}</option>`).join('');
+            renderSelection();
+        }
+
+        function applyRememberedUser() {
+            const saved = localStorage.getItem(USER_KEY);
+            if (saved && !state.selectedName) {
+                try {
+                    const { group, name } = JSON.parse(saved);
+                    const member = state.memberList.find(p => p.name.trim() === name.trim() && p.group.trim() === group.trim());
+                    if (member) {
+                        selectName(name, group, false); // false 代表不要儲存，因為本來就在裡面
+                    }
+                } catch(e) {}
+            } else if (!state.selectedName) {
+                document.getElementById('displayName').innerText = "點擊選取選手...";
+            }
+        }
+
+        // 僅同步姓名名單 (Action: members)
+        async function syncMemberList() {
+            try {
+                const response = await fetch(`${GAS_WEB_APP_URL}?action=members`);
+                const data = await response.json();
+                state.memberList = data;
+                localStorage.setItem("trbb_members_cache", JSON.stringify(data));
+                updateGroups();
+                if (localStorage.getItem(USER_KEY)) applyRememberedUser();
+            } catch (e) { console.error("Sync list error:", e); }
+        }
+
+        // --- 核心優化：選人後才抓該員數據 ---
+        async function loadPersonalData(name) {
+            const loader = document.getElementById('loader');
+            const text = document.getElementById('loaderText');
+            text.innerText = `正在讀取 ${name} 的數據...`;
+            loader.classList.add('flex'); loader.classList.remove('hidden');
+
+            try {
+                const res = await fetch(`${GAS_WEB_APP_URL}?action=user&name=${encodeURIComponent(name)}`);
+                const data = await res.json();
+                state.currentUserData = data;
+                fillCurrentWeekData();
+            } catch (e) { alert("讀取個人資料失敗"); }
+            finally { loader.classList.add('hidden'); loader.classList.remove('flex'); }
+        }
+
+        function fillCurrentWeekData() {
+            if (state.currentUserData && state.currentUserData.weeklyRawData[state.weekNumber]) {
+                const raw = state.currentUserData.weeklyRawData[state.weekNumber];
+                for (let d = 0; d < 7; d++) {
+                    const sVal = raw[d * 3];
+                    state.days[d].swim = (sVal !== "" && sVal !== undefined && !isNaN(sVal)) ? Math.round(parseFloat(sVal) * 1000) : "";
+                    state.days[d].bike = (raw[d * 3 + 1] !== "" && raw[d * 3 + 1] !== undefined) ? raw[d * 3 + 1] : "";
+                    state.days[d].run = (raw[d * 3 + 2] !== "" && raw[d * 3 + 2] !== undefined) ? raw[d * 3 + 2] : "";
+                }
+            } else {
+                resetDaysState();
+            }
+            renderDays();
+            updateUI();
+        }
+
+        // --- 核心優化：點英雄榜才抓排名數據 ---
+        async function syncLeaderboardData() {
+            if (state.leaderboardData.length > 0) return; // 已有數據則不重複抓
+
+            const loader = document.getElementById('loader');
+            const text = document.getElementById('loaderText');
+            text.innerText = "正在統計英雄榜數據...";
+            loader.classList.add('flex'); loader.classList.remove('hidden');
+
+            try {
+                const response = await fetch(`${GAS_WEB_APP_URL}?action=leaderboard`);
+                state.leaderboardData = await response.json();
+                renderRankings();
+            } catch (e) { alert("讀取排行榜失敗"); }
+            finally { loader.classList.add('hidden'); loader.classList.remove('flex'); }
+        }
+
+        function checkWeekAvailability() {
+            const select = document.getElementById('weekSelect');
+            const now = new Date();
+            let latestAvailableWeek = 2;
+            Array.from(select.options).forEach(option => {
+                const weekVal = parseInt(option.value);
+                const startDate = new Date(WEEK_START_DATES[weekVal]);
+                const deadlineDate = new Date(startDate);
+                deadlineDate.setDate(startDate.getDate() + 10); 
+                deadlineDate.setHours(0,0,0,0);
+                if (now < startDate) option.disabled = true;
+                else if (now >= deadlineDate) {
+                    option.disabled = true;
+                    if (!option.text.includes("(截止)")) option.text += " (截止)";
+                } else {
+                    option.disabled = false;
+                    latestAvailableWeek = weekVal;
+                }
+            });
+            state.weekNumber = latestAvailableWeek;
+            select.value = latestAvailableWeek;
+        }
+
+        const THEME_ICONS = {
+            moon: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+            sun: '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+        };
+
+        function renderThemeIcon() {
+            const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+            const btn = document.getElementById('themeToggle');
+            if (!btn) return;
+            btn.innerHTML = dark ? THEME_ICONS.sun : THEME_ICONS.moon;
+            btn.setAttribute('aria-label', dark ? '切換成淺色' : '切換成暗色');
+            btn.title = dark ? '切換成淺色' : '切換成暗色';
+        }
+
+        function toggleTheme() {
+            const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', next);
+            try { localStorage.setItem('trbb_theme', next); } catch (e) {}
+            const m = document.querySelector('meta[name="theme-color"]');
+            if (m) m.setAttribute('content', next === 'dark' ? '#37474f' : '#37474f');
+            renderThemeIcon();
+        }
+
+        // --- 戰況儀表板（讀取試算表「戰況儀表板」分頁） ---
+        let boardLoaded = false, boardLoading = false;
+
+        async function loadBoard() {
+            if (boardLoaded || boardLoading) return;
+            boardLoading = true;
+            const box = document.getElementById('boardContent');
+            box.innerHTML = '<p class="bd-note">資料讀取中...</p>';
+            try {
+                const get = async action => (await fetch(`${GAS_WEB_APP_URL}?action=${action}`)).json();
+                const [data, weekly] = await Promise.all([get('dashboard'), get('leaderboard').catch(() => [])]);
+                if (!data || data.dashboardFeature !== true) throw new Error("後台尚未更新");
+                box.innerHTML = renderBoard(data.rows, Array.isArray(weekly) ? weekly : []);
+                boardLoaded = true;
+            } catch (e) {
+                box.innerHTML = '<p class="bd-note">資料讀取失敗，切換分頁可再試一次</p>';
+                console.error(e);
+            } finally { boardLoading = false; }
+        }
+
+        function renderBoard(rows, weekly) {
+            const e = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+            const num = v => parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, '')) || 0;
+            const at = (text, col = 0) => rows.findIndex(r => String(r[col] ?? '').startsWith(text));
+            const block = start => { const out = []; for (let i = start; i > 0 && i < rows.length && rows[i][0] !== ''; i++) out.push(rows[i]); return out; };
+            const after = (title, skip) => { const i = at(title); return i < 0 ? [] : block(i + skip); };
+            const card = (title, body, cls = '') => `<section class="bd-card ${cls}"><h3>${title}</h3>${body}</section>`;
+            const table = (head, body) => `<div class="bd-scroll"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${body.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+            const who = (name, sub) => `${e(name)}<small>${e(sub)}</small>`;
+
+            const week = (rows[at('結算基準週數')] || [])[2] || '';
+            const k = rows[at('總參賽人數') + 1] || [];
+            const goals = after('項目', 1);
+            const split = v => String(v ?? '').split(' (');
+            const pctOf = v => num(split(v)[1]);
+
+            // 數字卡
+            const kpis = [
+                ['總參賽人數', k[0], '', 'teal'], ['目前存活', split(k[2])[0], pctOf(k[2]) + '%', 'pink'], ['三項全能', split(k[10])[0], pctOf(k[10]) + '%', 'blue'],
+                ['累計游泳', k[4], '', 'teal'], ['累計騎車', k[6], '', 'pink'], ['累計跑步', k[8], '', 'purple']
+            ];
+            let html = `<div class="bd-head"><h2>戰況儀表板</h2><span>截至第 ${e(week)} 週</span></div>
+                <div class="bd-kpis">${kpis.map(x => `<div><span>${x[0]}</span><div class="bd-tile ${x[3]}"><strong>${e(x[1])}</strong><em>${e(x[2])}</em></div></div>`).join('')}</div>`;
+
+            // 每週趨勢（第 1 週起；weekSelect 的 2 = 第 1 週）
+            const last = Math.min(num(week), 10);
+            const series = key => Array.from({ length: last }, (_, i) => weekly.reduce((s, p) => s + ((p.weeklyStats[i + 2] || {})[key] || 0), 0));
+            const chart = (label, key, unit, color) => {
+                const v = series(key), max = Math.max(...v, 1);
+                return `<div class="bd-chart"><h4>${label}<small>${unit}</small></h4><div class="bd-cols">${v.map((n, i) => `<div title="第 ${i + 1} 週：${Math.round(n).toLocaleString()} ${unit}"><b>${n >= 1000 ? (n / 1000).toFixed(1) + 'k' : Math.round(n)}</b><i style="height:${Math.round(n / max * 80)}px;background:${color}"></i><span>W${i + 1}</span></div>`).join('')}</div></div>`;
+            };
+            const trend = weekly.length && last
+                ? chart('有效次數', 'times', '次', '#26a69a') + chart('游泳', 'swim', 'km', '#29b6f6') + chart('騎車', 'bike', 'km', '#ec407a') + chart('跑步', 'run', 'km', '#7e57c2')
+                : '<p class="bd-note">尚無每週資料</p>';
+
+            // 圓形指標
+            const ring = (label, p) => `<div class="bd-ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" class="bg"/><circle cx="50" cy="50" r="43" class="fg" pathLength="100" stroke-dasharray="${Math.min(p, 100)} 100"/><text x="50" y="57">${Math.round(p)}%</text></svg><span>${label}</span></div>`;
+            const mix = after('全團訓練結構分佈', 2);
+            const styles = String((mix[3] || [])[2] || '').split('/').map(num);
+            const styleTotal = styles.reduce((a, b) => a + b, 0);
+            const rings = ring('存活率', pctOf(k[2])) + ring('三項全能', pctOf(k[10])) + ring('全週均衡型', styleTotal ? styles[1] / styleTotal * 100 : 0)
+                + goals.map(r => ring(e(r[0]) + '目標達成', num(r[11]))).join('');
+
+            html += `<div class="bd-grid wide">${card('每週全團運動量', `<div class="bd-grid">${trend}</div>`)}${card('關鍵指標', `<div class="bd-rings">${rings}</div>`)}</div>`;
+
+            // 年度目標
+            html += card('全期目標進度', goals.map(r => {
+                const left = num(r[10]) - num(r[1]);
+                return `<div class="bd-goal"><div><b>${e(r[0])}</b><span>${e(r[1])} / ${e(r[10])} km</span></div><div class="bd-bar"><i style="width:${Math.min(num(r[11]), 100)}%"></i></div>
+                    <small>${e(r[3])}・${left > 0 ? `距目標 ${Math.round(left).toLocaleString()} km` : '已達標'}</small></div>`;
+            }).join(''));
+
+            // 各組
+            const teams = after('組別', 1);
+            const only = teams.filter(r => r[0] !== '全體');
+            const bars = (col) => {
+                const max = Math.max(...only.map(r => num(r[col])), 1);
+                return [...only].sort((a, b) => num(b[col]) - num(a[col])).map(r => `<div class="bd-hbar"><span>${e(r[0])}</span><div><i style="width:${num(r[col]) / max * 100}%"></i></div><b>${e(r[col])}</b></div>`).join('');
+            };
+            html += `<div class="bd-grid two">${card('各組存活率', bars(3))}${card('各組人均綜合積分', bars(11))}</div>`;
+            html += card('各組戰力總榜', table(['組別', '人數', '存活', '存活率', '人均游', '人均騎', '人均跑', '組均積分', '排名'],
+                teams.map(r => [0, 1, 2, 3, 6, 8, 10, 11, 12].map(c => e(r[c])))));
+            html += card('團隊榮譽 Top 3', table(['項目', '第 1 名', '第 2 名', '第 3 名'],
+                after('榜單項目', 1).map(r => [e(r[0]), who(r[2], r[5]), who(r[6], r[9]), who(r[10], r[12])])));
+
+            // 個人
+            const mvp = rows.findIndex(r => r[0] === '名次' && r[5] === '綜合積分');
+            if (mvp >= 0) html += card('個人綜合積分 Top 10', '<p class="bd-hint">游泳×20 ＋ 騎車×1 ＋ 跑步×4（110 分 = 1 場 51.5 標鐵）</p>' +
+                table(['名次', '姓名', '游泳 km', '騎車 km', '跑步 km', '積分', '標鐵', '次數'], block(mvp + 1).map(r => [0, 1, 2, 3, 4, 5, 6, 7].map(c => e(r[c])))));
+
+            const clutch = after('壓線救星王', 2), self = after('平日自律王', 2);
+            html += '<div class="bd-grid two">'
+                + card('壓線救星 Top 5', table(['姓名', '壓線週數', '累計次數'], clutch.map(r => [e(r[1]), e(r[2]), e(r[3])])))
+                + card('最佳進步 Top 5', table(['姓名', '前兩週均', '基準週', '成長率'], clutch.map(r => [e(r[8]), e(r[9]), e(r[10]), e(r[12])])))
+                + card('平日自律 Top 5', table(['姓名', '平日', '週末', '平日佔比'], self.map(r => [e(r[1]), e(r[2]), e(r[3]), e(r[4])])))
+                + card('週末戰士 Top 5', table(['姓名', '週末', '平日', '綜合積分'], self.map(r => [e(r[8]), e(r[9]), e(r[10]), e(r[11])])))
+                + card('訓練結構分佈', table(['分類', '人數', '佔比'], mix.map(r => [who(r[0], r[4]), e(r[2]), e(r[3])])))
+                + card('個人單項第一', table(['項目', '第 1 名', '第 2 名', '第 3 名'], mix.map(r => [e(r[7]), who(r[8], r[9]), e(r[10]), e(r[11])])))
+                + '</div>';
+
+            const draw = at('抽獎序號');
+            if (draw >= 0) {
+                const people = block(draw + 1);
+                html += `<details class="bd-card"><summary>完賽抽獎資格名單（${people.length} 人）</summary><div class="bd-chips">${people.map(r => `<span>${e(r[2])}</span>`).join('')}</div></details>`;
+            }
+            return html;
+        }
+
+        function switchTab(tab) {
+            document.getElementById('page-report').classList.toggle('hidden', tab !== 'report');
+            document.getElementById('page-results').classList.toggle('hidden', tab !== 'results');
+            document.getElementById('page-board').classList.toggle('hidden', tab !== 'board');
+            if(tab === 'board') loadBoard();
+            document.getElementById('submitBar').classList.toggle('hidden', tab !== 'report');
+            if(tab === 'results') syncLeaderboardData();
+        }
+
+        function handleContextChange() {
+            state.weekNumber = parseInt(document.getElementById('weekSelect').value);
+            if (state.selectedName) {
+                fillCurrentWeekData();
+            }
+        }
+
+        function openNameModal() { document.getElementById('nameModal').classList.remove('hidden'); document.getElementById('nameModal').classList.add('flex'); setTimeout(() => { document.getElementById('modalContent').classList.remove('scale-95', 'opacity-0'); document.getElementById('modalContent').classList.add('scale-100', 'opacity-100'); }, 50); renderSelection(); }
+        function closeNameModal() { document.getElementById('modalContent').classList.add('scale-95', 'opacity-0'); document.getElementById('modalContent').classList.remove('scale-100', 'opacity-100'); setTimeout(() => { document.getElementById('nameModal').classList.add('hidden'); document.getElementById('nameModal').classList.remove('flex'); }, 200); }
+        function resetSelection() { state.selectedGroup = null; document.getElementById('nameSearch').value = ''; renderSelection(); }
+        function selectGroup(group) { state.selectedGroup = group; renderSelection(); }
+        
+        function selectName(name, group = null, shouldSave = true) {
+            state.selectedName = name;
+            if (group) state.selectedGroup = group;
+            const display = document.getElementById('displayName');
+            if (display) { 
+                display.innerText = `${state.selectedGroup} - ${name}`; 
+                display.classList.remove('italic'); 
+                display.classList.add('text-blue-600');
+            }
+            if (shouldSave) {
+                localStorage.setItem(USER_KEY, JSON.stringify({ group: state.selectedGroup, name }));
+            }
+            closeNameModal(); 
+            loadPersonalData(name); // 觸發特定讀取
+            loadLeaveData(name);
+        }
+
+        // --- 請假功能 ---
+        const BTN_LEAVE_BASE = "col-span-2 lg:col-span-1 w-full p-3 md:p-4 rounded-2xl border shadow-sm font-black text-sm md:text-base transition-all ";
+
+        // 後台回傳格式正確才回傳週次陣列，否則丟出錯誤
+        async function fetchLeaveWeeks(name) {
+            const res = await fetch(`${GAS_WEB_APP_URL}?action=leave&name=${encodeURIComponent(name)}&t=${Date.now()}`);
+            const data = await res.json();
+            if (!data || data.leaveFeature !== true) throw new Error("後台尚未啟用請假功能");
+            return data.weeks.map(Number);
+        }
+
+        async function loadLeaveData(name) {
+            state.leaveWeeks = null;
+            state.leaveStatus = 'loading';
+            updateUI();
+            let weeks = null;
+            try { weeks = await fetchLeaveWeeks(name); }
+            catch (e) { console.error("Leave load error:", e); }
+            if (state.selectedName !== name) return; // 讀取途中已換人
+            state.leaveWeeks = weeks;
+            state.leaveStatus = weeks ? 'ready' : 'unavailable';
+            updateUI();
+        }
+
+        function isOnLeave() {
+            return !!state.leaveWeeks && state.leaveWeeks.includes(state.weekNumber);
+        }
+
+        function isWeekOpen() {
+            const option = document.querySelector(`#weekSelect option[value="${state.weekNumber}"]`);
+            return !!option && !option.disabled;
+        }
+
+        function applyLeaveUI() {
+            const onLeave = isOnLeave();
+            const btn = document.getElementById('leaveBtn');
+            const usable = state.leaveStatus === 'ready' && isWeekOpen();
+
+            let label = "本週請假";
+            if (state.leaveStatus === 'loading') label = "讀取請假狀態...";
+            else if (state.leaveStatus === 'unavailable') label = "請假功能暫時無法使用";
+            else if (onLeave) label = isWeekOpen() ? "已請假（點此取消）" : "本週已請假";
+
+            btn.innerText = label;
+            btn.disabled = !usable;
+            btn.className = BTN_LEAVE_BASE + (onLeave ? "bg-amber-200 border-transparent"
+                : usable ? "bg-white border-slate-200 text-slate-700 active:scale-95"
+                : "bg-slate-100 border-slate-200 text-slate-400");
+
+            // 請假中：鎖定輸入欄與提交按鈕
+            document.querySelectorAll('#daysContainer input').forEach(el => {
+                el.disabled = onLeave;
+                el.style.opacity = onLeave ? '.45' : '';
+            });
+            if (!onLeave) return;
+
+            document.querySelectorAll('.targetTip-ref').forEach(tip => {
+                tip.innerText = "本週請假中";
+                tip.classList.add('text-white'); tip.classList.remove('text-blue-300');
+            });
+            const submit = document.getElementById('submitBtn');
+            submit.disabled = true;
+            submit.className = "w-full py-3 md:py-5 rounded-2xl md:rounded-3xl font-black text-base md:text-xl flex items-center justify-center gap-2 md:gap-3 shadow-xl bg-slate-200 text-slate-400";
+            document.getElementById('submitBtnText').innerText = "本週請假中";
+        }
+
+        async function toggleLeave() {
+            if (state.leaveStatus !== 'ready' || !isWeekOpen()) return;
+            const name = state.selectedName;
+            const week = state.weekNumber;
+            const leave = !isOnLeave();
+            const weekLabel = week === 1 ? "測試週" : `第 ${week - 1} 週`;
+            const question = leave ? `${name} 確定要在${weekLabel}請假嗎？` : `${name} 要取消${weekLabel}的請假嗎？`;
+            if (!confirm(question)) return;
+
+            const loader = document.getElementById('loader');
+            document.getElementById('loader-spinner').classList.remove('hidden');
+            document.getElementById('loader-success').classList.add('hidden');
+            document.getElementById('loaderText').innerText = leave ? "正在送出請假..." : "正在取消請假...";
+            loader.classList.add('flex'); loader.classList.remove('hidden');
+            try {
+                await fetch(GAS_WEB_APP_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'leave', userName: name, weekNumber: week, leave }) });
+                // no-cors 看不到回應，重新讀取一次確認真的寫入
+                const weeks = await fetchLeaveWeeks(name);
+                if (weeks.includes(week) !== leave) throw new Error("寫入未生效");
+                if (state.selectedName === name) state.leaveWeeks = weeks;
+            } catch (e) { alert("請假狀態更新失敗，請稍後再試"); }
+            finally {
+                loader.classList.add('hidden'); loader.classList.remove('flex');
+                updateUI();
+            }
+        }
+
+        function renderSelection() {
+            const listEl = document.getElementById('selectionList');
+            if (!state.selectedGroup) {
+                document.getElementById('modalTitle').innerText = "第一步：選擇組別";
+                document.getElementById('modalBreadcrumb').classList.add('hidden');
+                document.getElementById('searchContainer').classList.add('hidden');
+                listEl.innerHTML = state.groups.map(g => `<div onclick="selectGroup('${g}')" class="p-4 rounded-2xl mb-2 flex justify-between items-center cursor-pointer bg-slate-50 border border-slate-100 text-left text-left text-left"><span class="font-black text-slate-700 text-sm flex-1 pr-4 text-left text-left">${g}</span><i data-lucide="chevron-right" class="w-4 h-4 text-left text-left"></i></div>`).join('');
+            } else {
+                document.getElementById('modalTitle').innerText = "第二步：選擇姓名";
+                document.getElementById('modalBreadcrumb').classList.remove('hidden');
+                document.getElementById('searchContainer').classList.remove('hidden');
+                document.getElementById('currentSelectedGroup').innerText = state.selectedGroup;
+                const term = document.getElementById('nameSearch').value;
+                const filtered = state.memberList.filter(i => i.group === state.selectedGroup && i.name.includes(term));
+                listEl.innerHTML = filtered.map(i => `<div onclick="selectName('${i.name}', '${i.group}')" class="p-3.5 rounded-2xl mb-1 flex justify-between items-center cursor-pointer transition-all ${state.selectedName === i.name ? 'bg-blue-600 text-white shadow-lg text-left text-left' : 'bg-slate-50 hover:bg-slate-100'} text-left text-left"><span class="font-bold text-sm flex-1 pr-4 text-left text-left">${i.name}</span>${state.selectedName === i.name ? '<i data-lucide="check" class="w-4 h-4 text-left text-left"></i>' : '<i data-lucide="user" class="w-4 h-4 opacity-10 text-left text-left"></i>'}</div>`).join('');
+            }
+            lucide.createIcons();
+        }
+
+        function handleInput(dayIdx, field, val) { state.days[dayIdx][field] = val; updateUI(); }
+
+        function updateUI() {
+            let totalTimes = 0;
+            state.days.forEach((d, idx) => {
+                const sVal = parseFloat(d.swim); const bVal = parseFloat(d.bike); const rVal = parseFloat(d.run);
+                const sValid = sVal >= THRESHOLDS.swim; const bValid = bVal >= THRESHOLDS.bike; const rValid = rVal >= THRESHOLDS.run;
+                if (sValid) totalTimes++; if (bValid) totalTimes++; if (rValid) totalTimes++;
+
+                const card = document.getElementById(`card-${idx}`);
+                if (card) {
+                    const isWeekend = d.name === '週六' || d.name === '週日';
+                    const baseClass = isWeekend ? "bg-amber-50/60" : "bg-white";
+                    card.className = `${baseClass} rounded-[2rem] p-4 md:p-6 shadow-sm border-2 flex flex-col h-full transition-all duration-300 text-left text-left ${sValid || bValid || rValid ? 'border-green-500 ring-4 ring-green-500/5 text-left text-left' : 'border-transparent text-left text-left'}`;
+                }
+
+                const updateInputStyle = (elId, valStr, isValid) => {
+                    const el = document.getElementById(elId);
+                    if (!el) return;
+                    let base = "w-full p-2.5 rounded-xl border-2 font-black text-center text-xs outline-none transition-all ";
+                    if (valStr === "" || valStr === undefined) el.className = base + "border-slate-100 bg-white/60 text-slate-700";
+                    else if (isValid) el.className = base + "border-green-500 text-green-700 bg-green-50";
+                    else el.className = base + "border-red-500 text-red-700 bg-red-50";
+                };
+
+                updateInputStyle(`input-${idx}-swim`, d.swim, sValid);
+                updateInputStyle(`input-${idx}-bike`, d.bike, bValid);
+                updateInputStyle(`input-${idx}-run`, d.run, rValid);
+            });
+
+            document.querySelectorAll('.status-ring .fg').forEach(c => c.setAttribute('stroke-dasharray', `${Math.min(totalTimes / 4, 1) * 100} 100`));
+            document.querySelectorAll('.totalTimesDisplay-ref').forEach(el => el.innerText = totalTimes);
+            document.querySelectorAll('.status-panel-ref').forEach(panel => {
+                if (totalTimes >= 4) { panel.classList.remove('bg-tri-gradient'); panel.classList.add('bg-green-600'); }
+                else { panel.classList.add('bg-tri-gradient'); panel.classList.remove('bg-green-600'); }
+            });
+            document.querySelectorAll('.targetTip-ref').forEach(tip => {
+                if (totalTimes >= 4) { tip.innerText = "本週目標已達成"; tip.classList.add('text-white'); tip.classList.remove('text-blue-300'); }
+                else { tip.innerText = "門檻：游 750m / 騎 20km / 跑 5km"; tip.classList.remove('text-white'); tip.classList.add('text-blue-300'); }
+            });
+
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('submitBtnText');
+            if (btn && btnText) {
+                if (state.selectedName) {
+                    const weekLabel = state.weekNumber === 1 ? "測試週" : `第 ${state.weekNumber - 1} 週`;
+                    btn.className = "w-full py-3 md:py-5 rounded-2xl md:rounded-3xl font-black text-base md:text-xl flex items-center justify-center gap-2 md:gap-3 shadow-xl bg-blue-600 text-white active:scale-95 transition-all";
+                    btn.disabled = false; btnText.innerText = `確認提交 ${weekLabel} 回報`;
+                } else {
+                    btn.className = "w-full py-3 md:py-5 rounded-2xl md:rounded-3xl font-black text-base md:text-xl flex items-center justify-center gap-2 md:gap-3 shadow-xl bg-slate-200 text-slate-400 text-left text-left";
+                    btn.disabled = true; btnText.innerText = "請選取姓名";
+                }
+            }
+            applyLeaveUI();
+            lucide.createIcons();
+        }
+
+        function renderDays() {
+            const container = document.getElementById('daysContainer');
+            if(!container) return;
+            container.innerHTML = state.days.map((day, idx) => {
+                const isWeekend = day.name === '週六' || day.name === '週日';
+                const tagBg = isWeekend ? 'bg-amber-200 text-amber-900' : 'bg-slate-900 text-white';
+                return `
+                    <div id="card-${idx}" class="bg-white rounded-[2rem] p-4 md:p-6 shadow-sm border-2 border-transparent flex flex-col h-full transition-all duration-300 text-left text-left text-left">
+                        <div class="flex items-center gap-3 mb-5 shrink-0 text-left text-left">
+                            <div class="w-10 h-10 rounded-xl ${tagBg} flex items-center justify-center font-black text-xs shrink-0 text-left text-left">${day.name.replace('週','')}</div>
+                            <div class="flex flex-col text-left text-left">
+                                <span class="font-black text-slate-800 tracking-tight text-2xl leading-none text-left text-left">
+                                    ${getFormattedDate(state.weekNumber, idx)}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-3 mt-auto text-left text-left text-left">
+                            <div class="space-y-1 text-left text-left">
+                                <span class="text-[13px] font-black text-slate-400 block tracking-tighter mb-1 text-left whitespace-nowrap">游泳 (m)</span>
+                                <input id="input-${idx}-swim" type="number" step="any" inputmode="decimal" oninput="this.value = this.value.replace(/[^0-9.]/g, ''); handleInput(${idx}, 'swim', this.value)" class="w-full p-3 rounded-xl border-2 font-black text-center text-sm outline-none text-left" placeholder="0" value="${day.swim}">
+                            </div>
+                            <!-- 調整點：step="0.1" 讓騎車與跑步可以輸入小數 -->
+                            <div class="space-y-1 text-left text-left">
+                                <span class="text-[13px] font-black text-slate-400 block tracking-tighter mb-1 text-left whitespace-nowrap">騎車 (km)</span>
+                                <input id="input-${idx}-bike" type="number" step="0.1" inputmode="decimal" oninput="handleInput(${idx}, 'bike', this.value)" class="w-full p-2 bg-white/60 rounded-xl border-2 border-slate-100 font-black text-center text-xs outline-none" placeholder="0.0" value="${day.bike}">
+                            </div>
+                            <div class="space-y-1 text-left">
+                               <span class="text-[13px] font-black text-slate-400 block tracking-tighter mb-1 text-left whitespace-nowrap">跑步 (km)</span>
+                                <input id="input-${idx}-run" type="number" step="0.1" inputmode="decimal" oninput="handleInput(${idx}, 'run', this.value)" class="w-full p-2 bg-white/60 rounded-xl border-2 border-slate-100 font-black text-center text-xs outline-none" placeholder="0.0" value="${day.run}">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+            updateUI();
+        }
+
+        function renderRankings() {
+            const week = document.getElementById('resultWeekSelect').value;
+            const group = document.getElementById('resultGroupSelect').value;
+            const container = document.getElementById('rankingsGrid');
+            if(!container) return;
+            let participants = group === 'all' ? state.leaderboardData : state.leaderboardData.filter(p => p.group === group);
+            
+            const getScore = (p, type) => {
+                if (week === 'overall') return Object.values(p.weeklyStats).reduce((acc, curr) => acc + (curr[type] || 0), 0);
+                else return p.weeklyStats[week] ? p.weeklyStats[week][type] : 0;
+            };
+
+            const sports = [
+                { id: 'times', label: '勤奮王', color: 'red', unit: '次' },
+                { id: 'swim', label: '游泳排名', color: 'sky', unit: 'km' },
+                { id: 'bike', label: '騎車排名', color: 'orange', unit: 'km' },
+                { id: 'run', label: '跑步排名', color: 'lime', unit: 'km' }
+            ];
+
+            let hasData = false;
+            container.innerHTML = sports.map(sport => {
+                const sorted = [...participants].sort((a, b) => getScore(b, sport.id) - getScore(a, sport.id)).slice(0, 3);
+                const validList = sorted.filter(p => getScore(p, sport.id) > 0);
+                if (validList.length > 0) hasData = true;
+
+                return `<div class="bg-white rounded-3xl p-5 md:p-6 shadow-sm border border-slate-100 h-full text-left text-left"><h3 class="font-black text-slate-700 mb-4 flex items-center gap-2 border-b pb-2 italic uppercase text-left text-sm md:text-base text-left text-left">${sport.label}</h3><div class="space-y-2 md:space-y-3 text-left text-left text-left">${validList.length > 0 ? validList.map((p, idx) => {
+                    const score = getScore(p, sport.id);
+                    const medals = ['1', '2', '3']; const formattedScore = sport.id === 'times' ? Math.round(score) : score.toFixed(1);
+                    return `<div class="flex items-center justify-between p-3 rounded-2xl ${idx === 0 ? 'bg-yellow-50 border border-yellow-100' : 'bg-slate-50'} text-left text-left text-left text-left text-left text-left text-left"><div class="flex items-center gap-3 text-left text-left text-left text-left text-left text-left text-left"><span>${medals[idx]}</span><div class="flex flex-col text-left text-left text-left text-left text-left text-left text-left text-left"><span class="font-black text-slate-800 text-xs md:text-sm text-left text-left text-left text-left text-left text-left text-left text-left">${p.name}</span><span class="text-[8px] md:text-[9px] font-bold text-slate-400 uppercase text-left text-left text-left text-left text-left text-left text-left text-left text-left">${p.group}</span></div></div><span class="font-black text-${sport.color}-400 text-base md:text-lg leading-none text-left text-left text-left text-left text-left text-left text-left text-left text-left">${formattedScore}<small class="text-[8px] md:text-[9px] ml-0.5 opacity-60 text-left text-left text-left text-left text-left text-left text-left text-left text-left">${sport.unit}</small></span></div>`;
+                }).join('') : '<p class="text-xs text-slate-300 italic py-2 text-left">尚無紀錄</p>'}</div></div>`;
+            }).join('');
+
+            if (!hasData) {
+                container.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 font-bold italic text-left">本週尚無紀錄</div>`;
+            }
+        }
+
+        async function handleSubmit() {
+            if (!state.selectedName || isOnLeave()) return;
+            const loader = document.getElementById('loader');
+            const spinner = document.getElementById('loader-spinner');
+            const success = document.getElementById('loader-success');
+            const text = document.getElementById('loaderText');
+            spinner.classList.remove('hidden'); success.classList.add('hidden');
+            text.innerText = "正在傳送回報數據...";
+            loader.classList.add('flex'); loader.classList.remove('hidden');
+            try {
+                await fetch(GAS_WEB_APP_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ userName: state.selectedName, weekNumber: state.weekNumber, days: state.days }) });
+                spinner.classList.add('hidden'); success.classList.remove('hidden');
+                lucide.createIcons(); text.innerText = "提交成功";
+                // 提交成功後，更新本地快取的個人數據
+                state.currentUserData.weeklyRawData[state.weekNumber] = state.days.flatMap(d => [d.swim ? d.swim/1000 : "", d.bike, d.run]);
+                await new Promise(resolve => setTimeout(resolve, 1500));
+            } catch (e) { alert("提交失敗"); }
+            finally { loader.classList.add('hidden'); loader.classList.remove('flex'); }
+        }
+    </script>
+</body>
+</html>

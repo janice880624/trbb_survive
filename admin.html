@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>TRBB 生存戰第20期｜組長管理</title>
+<style>
+:root{--page:#f4f6f8;--card:#fff;--soft:#eef1f4;--line:#dde3e8;--ink:#263238;--mist:#607d8b;--accent:#1789c9}
+@media (prefers-color-scheme:dark){:root{--page:#12181c;--card:#1f282e;--soft:#1a2227;--line:#303c44;--ink:#eceff1;--mist:#90a4ae;--accent:#1789c9}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-family:'Noto Sans TC',system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:20px}
+form,.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:16px}
+form{display:grid;gap:10px}
+input,select,button{font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{background:var(--accent);color:#fff;font-weight:900;border:0;cursor:pointer}
+.card h3{margin:0 0 4px}
+.muted{color:var(--mist);font-size:13px;font-weight:700}
+.note{color:var(--mist);text-align:center;font-weight:700}
+.member{background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:8px}
+summary{cursor:pointer;font-weight:900;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{font-size:12px;padding:4px 8px;border-radius:8px;background:var(--card)}
+.tag.leave{background:#f4a6a6;color:#4a0b0b}
+.tag.empty{background:#ffe0b8;color:#7a3d00}
+.tag.done{background:#c7ecd5;color:#14532d}
+.day{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px}
+.val{font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>第 20 期 TRBB 組長管理</h1>
+<form onsubmit="loadTeam(event)">
+    <input id="teamCode" type="password" autocomplete="current-password" placeholder="輸入通行碼" required>
+    <select id="teamWeekSelect" onchange="loadTeam()">
+                        <option value="2">第 1 週 12/28 ~ 1/3</option>
+                        <option value="3">第 2 週 1/4 ~ 1/10</option>
+                        <option value="4">第 3 週 1/11 ~ 1/17</option>
+                        <option value="5">第 4 週 1/18 ~ 1/24</option>
+                        <option value="6">第 5 週 1/25 ~ 1/31</option>
+                        <option value="7">第 6 週 2/1 ~ 2/7</option>
+                        <option value="8">第 7 週 2/8 ~ 2/14</option>
+                        <option value="9">第 8 週 2/15 ~ 2/21</option>
+                        <option value="10">第 9 週 2/22 ~ 2/28</option>
+                        <option value="11">第 10 週 3/1 ~ 3/7</option>
+    </select>
+    <button type="submit">查看</button>
+</form>
+<div id="teamResult"></div>
+</main>
+<script>
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyyw_xWC_4gGFZosx5yGaZ8M8LAjEg6HX7-IzpzY7S96IVwBuZRQQ3wDuSey_mc-iOU/exec";
+const WEEK_START_DATES = {
+            2: "2026/12/28", 3: "2027/01/04", 4: "2027/01/11", 5: "2027/01/18", 6: "2027/01/25", 7: "2027/02/01", 8: "2027/02/08", 9: "2027/02/15", 10: "2027/02/22", 11: "2027/03/01"
+        };
+
+function getFormattedDate(weekNum, dayIdx) {
+    const d = new Date(WEEK_START_DATES[weekNum]);
+    d.setDate(d.getDate() + dayIdx);
+    return (d.getMonth() + 1) + "/" + d.getDate();
+}
+
+        // --- 組長專區 ---
+        let teamRequestId = 0;
+        const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+        function initTeamWeek() {
+            const now = new Date();
+            const started = Object.keys(WEEK_START_DATES).map(Number).filter(w => new Date(WEEK_START_DATES[w]) <= now);
+            document.getElementById('teamWeekSelect').value = started.length ? Math.max(...started) : 2;
+        }
+
+        async function loadTeam(event) {
+            if (event) event.preventDefault();
+            const code = document.getElementById('teamCode').value.trim();
+            if (!code) return;
+            const week = Number(document.getElementById('teamWeekSelect').value);
+            const box = document.getElementById('teamResult');
+            const id = ++teamRequestId;
+            const note = t => `<p class="note">${t}</p>`;
+            box.innerHTML = note("讀取中...");
+            try {
+                const res = await fetch(GAS_WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: 'team', code, weekNumber: week }) });
+                const text = await res.text();
+                let data;
+                try { data = JSON.parse(text); } catch (e) { throw new Error("後台回應：" + text.slice(0, 200)); }
+                if (id !== teamRequestId) return;
+                if (data.teamFeature !== true) throw new Error("後台尚未更新到組長版本");
+                box.innerHTML = !data.ok ? note("通行碼不正確")
+                    : data.members.length ? renderTeam(data.members, week)
+                    : note("找不到組員，請確認「組長權限」的組別名稱");
+            } catch (e) {
+                if (id === teamRequestId) box.innerHTML = note("讀取失敗<br>" + esc(e.message));
+            }
+        }
+
+        function renderTeam(members, week) {
+            const has = v => v !== "" && v !== null;
+            const filledDays = m => m.days.filter(d => d.some(has)).length;
+            const groups = [...new Set(members.map(m => m.group))].sort();
+            return groups.map(g => {
+                const list = members.filter(m => m.group === g);
+                const leave = list.filter(m => m.leave).length;
+                const empty = list.filter(m => !m.leave && !filledDays(m)).length;
+                const rows = list.map(m => {
+                    const n = filledDays(m);
+                    const status = m.leave ? ['請假', 'tag leave']
+                        : !n ? ['未填', 'tag empty']
+                        : m.times >= 4 ? [`達標 ${m.times} 次`, 'tag done']
+                        : [`已填 ${n} 天・${m.times} 次`, 'tag'];
+                    const detail = m.days.map((d, i) => {
+                        const items = [
+                            has(d[0]) ? `游 ${Math.round(d[0] * 1000)}m` : '',
+                            has(d[1]) ? `騎 ${esc(d[1])}km` : '',
+                            has(d[2]) ? `跑 ${esc(d[2])}km` : ''
+                        ].filter(Boolean).join('・');
+                        return `<div class="day"><span class="muted">${getFormattedDate(week, i)}</span><span class="val">${items || '—'}</span></div>`;
+                    }).join('');
+                    return `<details class="member"><summary><span>${esc(m.name)}</span><span class="${status[1]}">${status[0]}</span></summary><div>${detail}</div></details>`;
+                }).join('');
+                return `<div class="card"><h3>${esc(g)}</h3><p class="muted">共 ${list.length} 人・已填 ${list.length - leave - empty}・未填 ${empty}・請假 ${leave}</p>${rows}</div>`;
+            }).join('');
+        }
+
+initTeamWeek();
+</script>
+</body>
+</html>
