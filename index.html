@@ -32,9 +32,9 @@
         option:disabled { color: #cbd5e1; background-color: #f8fafc; }
 
         /* ===== 專業儀表板主題（淺色 / 暗色）===== */
-        :root { --page:#f4f6f8; --soft:#eef1f4; --card:#ffffff; --card2:#e3e8ec; --hover:#d5dce2; --line:#dde3e8;
-                --ink:#263238; --mist:#607d8b; --dim:#a7b4bc; --accent:#1789c9; --on-accent:#ffffff; --candle:#29b6f6;
-                --weekend:#f0f4f7; --bar:rgba(255,255,255,.92); --field:rgba(255,255,255,.7);
+        :root { --page:#e3e9ed; --soft:#e9eef2; --card:#ffffff; --card2:#d6dee4; --hover:#c5d0d7; --line:#b8c5cd;
+                --ink:#1b262c; --mist:#455a64; --dim:#71828c; --accent:#0f6fa8; --on-accent:#ffffff; --candle:#29b6f6;
+                --weekend:#f3efe4; --bar:rgba(255,255,255,.92); --field:rgba(255,255,255,.7);
                 --ok:#26a69a; --ok-bg:rgba(38,166,154,.1); --ok-ink:#00796b; --bad:#ec407a; --bad-bg:rgba(236,64,122,.08); --bad-ink:#c2185b; color-scheme: light; }
         :root[data-theme="dark"] { --page:#12181c; --soft:#1a2227; --card:#1f282e; --card2:#2a353c; --hover:#35434b; --line:#303c44;
                 --ink:#eceff1; --mist:#90a4ae; --dim:#5b6e79; --accent:#3aa5e0; --on-accent:#06202f;
@@ -86,6 +86,16 @@
         option { background: var(--card); color: var(--ink); }
         option:disabled { color: var(--dim) !important; background-color: var(--soft) !important; }
 
+        /* 分頁按鈕：目前頁面＝深藍，其他＝淡色 */
+        .nav-tab { background:rgba(255,255,255,.16); color:#e3ebef; }
+        .nav-tab:hover { background:rgba(255,255,255,.28); }
+        .nav-tab[aria-current="page"] { background:#0b75b8; color:#fff; box-shadow:0 0 0 2px #fff; }
+        /* 淺色模式的英雄榜數字加深 */
+        :root[data-theme="light"] .text-red-400 { color:#c62828 !important; }
+        :root[data-theme="light"] .text-sky-400 { color:#0277bd !important; }
+        :root[data-theme="light"] .text-orange-400 { color:#bf4f00 !important; }
+        :root[data-theme="light"] .text-lime-400 { color:#4a7a0c !important; }
+
         /* ===== 戰況儀表板 ===== */
         #page-board { max-width:75rem; margin:0 auto; padding:16px 16px 40px; }
         .bd-head { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:12px; }
@@ -97,7 +107,7 @@
         .bd-tile strong { display:block; font-size:21px; font-weight:700; }
         .bd-tile em { font-style:normal; font-size:11px; background:rgba(0,0,0,.22); border-radius:99px; padding:1px 8px; }
         .bd-tile em:empty { display:none; }
-        .teal { background:#26a69a; } .pink { background:#ec407a; } .blue { background:#29b6f6; } .purple { background:#7e3f98; }
+        .teal { background:#00796b; } .pink { background:#c2185b; } .blue { background:#0277bd; } .purple { background:#7e3f98; }
         .bd-grid { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
         .bd-grid.two, .bd-grid.wide { margin-bottom:14px; }
         .bd-card { display:block; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:16px; margin-bottom:14px; min-width:0; }
@@ -153,9 +163,9 @@
             </div>
             <div class="flex gap-1 md:gap-2 items-center">
                 <button onclick="toggleTheme()" id="themeToggle" aria-label="切換淺色／暗色" title="切換淺色／暗色" class="w-8 h-8 md:w-9 md:h-9 flex items-center justify-center rounded-xl text-blue-600 bg-slate-100 hover:bg-slate-200 transition-all"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
-                <button onclick="switchTab('report')" id="tab-report-btn" class="px-3 md:px-4 py-1.5 rounded-xl text-xs md:text-sm font-black transition-all bg-blue-600 text-white shadow-md">回報</button>
-                <button onclick="switchTab('board')" id="tab-board-btn" class="px-3 md:px-4 py-1.5 rounded-xl text-xs md:text-sm font-black transition-all text-slate-400 bg-slate-100 hover:bg-slate-200">戰況</button>
-                <button onclick="switchTab('results')" id="tab-results-btn" class="px-3 md:px-4 py-1.5 rounded-xl text-xs md:text-sm font-black transition-all text-slate-400 bg-slate-100 hover:bg-slate-200">英雄榜</button>
+                <button onclick="switchTab('report')" id="tab-report-btn" aria-current="page" class="nav-tab px-3 md:px-4 py-1.5 rounded-xl text-xs md:text-sm font-black transition-all">回報</button>
+                <button onclick="switchTab('board')" id="tab-board-btn" class="nav-tab px-3 md:px-4 py-1.5 rounded-xl text-xs md:text-sm font-black transition-all">戰況</button>
+                <button onclick="switchTab('results')" id="tab-results-btn" class="nav-tab px-3 md:px-4 py-1.5 rounded-xl text-xs md:text-sm font-black transition-all">英雄榜</button>
             </div>
         </div>
     </nav>
@@ -389,7 +399,7 @@
                 state.memberList = data;
                 localStorage.setItem("trbb_members_cache", JSON.stringify(data));
                 updateGroups();
-                if (localStorage.getItem(USER_KEY)) applyRememberedUser();
+                applyRememberedUser();
             } catch (e) { console.error("Sync list error:", e); }
         }
 
@@ -600,6 +610,11 @@
         }
 
         function switchTab(tab) {
+            ['report', 'board', 'results'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}-btn`);
+                if (t === tab) btn.setAttribute('aria-current', 'page');
+                else btn.removeAttribute('aria-current');
+            });
             document.getElementById('page-report').classList.toggle('hidden', tab !== 'report');
             document.getElementById('page-results').classList.toggle('hidden', tab !== 'results');
             document.getElementById('page-board').classList.toggle('hidden', tab !== 'board');

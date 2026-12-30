@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <title>TRBB 生存戰第20期｜組長管理</title>
 <style>
-:root{--page:#f4f6f8;--card:#fff;--soft:#eef1f4;--line:#dde3e8;--ink:#263238;--mist:#607d8b;--accent:#1789c9}
-@media (prefers-color-scheme:dark){:root{--page:#12181c;--card:#1f282e;--soft:#1a2227;--line:#303c44;--ink:#eceff1;--mist:#90a4ae;--accent:#1789c9}}
+:root{--page:#e3e9ed;--card:#fff;--soft:#e9eef2;--line:#b8c5cd;--ink:#1b262c;--mist:#455a64;--accent:#0f6fa8;--ok:#00695c}
+@media (prefers-color-scheme:dark){:root{--page:#12181c;--card:#1f282e;--soft:#1a2227;--line:#303c44;--ink:#eceff1;--mist:#a9bac3;--accent:#1579b3;--ok:#80cbc4}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font-family:'Noto Sans TC',system-ui,sans-serif}
 main{max-width:720px;margin:0 auto;padding:16px}
@@ -21,12 +21,26 @@ button{background:var(--accent);color:#fff;font-weight:900;border:0;cursor:point
 .note{color:var(--mist);text-align:center;font-weight:700}
 .member{background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:8px}
 summary{cursor:pointer;font-weight:900;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.tag{font-size:12px;padding:4px 8px;border-radius:8px;background:var(--card)}
+.views[hidden]{display:none}
+.tag{white-space:nowrap;font-size:12px;padding:4px 8px;border-radius:8px;background:var(--card)}
 .tag.leave{background:#f4a6a6;color:#4a0b0b}
 .tag.empty{background:#ffe0b8;color:#7a3d00}
 .tag.done{background:#c7ecd5;color:#14532d}
 .day{display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px}
 .val{font-weight:700}
+main.wide{max-width:1200px}
+.views{display:flex;gap:8px;margin-bottom:12px}
+.views button{flex:1;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.views button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.scroll{overflow-x:auto;margin-top:10px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;white-space:nowrap}
+th,td{padding:8px 10px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+thead th{background:var(--soft);color:var(--mist)}
+tbody th,thead th:first-child{position:sticky;left:0;z-index:1}
+tbody th{background:var(--card);font-weight:900;box-shadow:1px 0 0 var(--line)}
+td div{line-height:1.6}
+.hit{color:var(--ok);font-weight:900}
+td.sum{background:var(--soft);font-weight:700}
 </style>
 </head>
 <body>
@@ -48,6 +62,10 @@ summary{cursor:pointer;font-weight:900;display:flex;justify-content:space-betwee
     </select>
     <button type="submit">查看</button>
 </form>
+<div class="views" id="views" hidden>
+    <button type="button" data-view="list" aria-pressed="true" onclick="setView('list')">名單</button>
+    <button type="button" data-view="table" aria-pressed="false" onclick="setView('table')">總表</button>
+</div>
 <div id="teamResult"></div>
 </main>
 <script>
@@ -64,6 +82,7 @@ function getFormattedDate(weekNum, dayIdx) {
 
         // --- 組長專區 ---
         let teamRequestId = 0;
+        let teamView = 'list', teamData = null; // teamData = { members, week }，切換檢視不用重新讀取
         const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
         function initTeamWeek() {
@@ -80,6 +99,8 @@ function getFormattedDate(weekNum, dayIdx) {
             const box = document.getElementById('teamResult');
             const id = ++teamRequestId;
             const note = t => `<p class="note">${t}</p>`;
+            teamData = null;
+            showTeam();
             box.innerHTML = note("讀取中...");
             try {
                 const res = await fetch(GAS_WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: 'team', code, weekNumber: week }) });
@@ -88,13 +109,57 @@ function getFormattedDate(weekNum, dayIdx) {
                 try { data = JSON.parse(text); } catch (e) { throw new Error("後台回應：" + text.slice(0, 200)); }
                 if (id !== teamRequestId) return;
                 if (data.teamFeature !== true) throw new Error("後台尚未更新到組長版本");
+                if (data.ok && data.members.length) {
+                    teamData = { members: data.members, week };
+                    return showTeam();
+                }
                 box.innerHTML = data.locked ? note("輸入錯誤次數過多，請 15 分鐘後再試")
                     : !data.ok ? note("通行碼不正確")
-                    : data.members.length ? renderTeam(data.members, week)
                     : note("找不到組員，請確認「組長權限」的組別名稱");
             } catch (e) {
                 if (id === teamRequestId) box.innerHTML = note("讀取失敗<br>" + esc(e.message));
             }
+        }
+
+        function setView(view) {
+            teamView = view;
+            showTeam();
+        }
+
+        function showTeam() {
+            document.getElementById('views').hidden = !teamData;
+            document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === teamView));
+            document.querySelector('main').classList.toggle('wide', !!teamData && teamView === 'table');
+            if (!teamData) return;
+            const render = teamView === 'table' ? renderTable : renderTeam;
+            document.getElementById('teamResult').innerHTML = render(teamData.members, teamData.week);
+        }
+
+        // 總表：一人一列，七天加本週合計；達到門檻的項目用綠色粗體
+        function renderTable(members, week) {
+            const SPORTS = [
+                { label: '游', min: 0.75, text: v => Math.round(v * 1000) + 'm' },
+                { label: '騎', min: 20, text: v => +v.toFixed(2) + 'km' },
+                { label: '跑', min: 5, text: v => +v.toFixed(2) + 'km' }
+            ];
+            const num = v => parseFloat(v) || 0;
+            const cell = (values, mark) => SPORTS.map((s, i) => values[i] > 0
+                ? `<div${mark && values[i] >= s.min ? ' class="hit"' : ''}>${s.label} ${s.text(values[i])}</div>` : '').join('') || '—';
+            const sumDays = list => SPORTS.map((_, i) => list.reduce((t, d) => t + num(d[i]), 0));
+            const head = ['一', '二', '三', '四', '五', '六', '日'].map((d, i) => `<th scope="col">${d} ${getFormattedDate(week, i)}</th>`).join('');
+            const groups = [...new Set(members.map(m => m.group))].sort();
+            return groups.map(g => {
+                const list = members.filter(m => m.group === g);
+                const rows = list.map(m => {
+                    const total = sumDays(m.days);
+                    const filled = m.days.some(d => d.some(v => v !== '' && v !== null));
+                    const status = m.leave ? ['請假', 'leave'] : !filled ? ['未填', 'empty'] : [`${m.times} 次`, m.times >= 4 ? 'done' : ''];
+                    return `<tr><th scope="row">${esc(m.name)}</th><td><span class="tag ${status[1]}">${status[0]}</span></td>${m.days.map(d => `<td>${cell(d.map(num), true)}</td>`).join('')}<td class="sum">${cell(total, false)}</td></tr>`;
+                }).join('');
+                const done = list.filter(m => !m.leave && m.times >= 4).length;
+                const all = cell(sumDays(list.flatMap(m => m.days)), false).replace(/<\/div><div>/g, '・').replace(/<\/?div>/g, '');
+                return `<div class="card"><h3>${esc(g)}</h3><p class="muted">達標 ${done} / ${list.length} 人・全組合計 ${all}</p><div class="scroll"><table><thead><tr><th scope="col">姓名</th><th scope="col">次數</th>${head}<th scope="col">本週合計</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+            }).join('') + '<p class="note">綠色粗體＝達到單次門檻（游 750m／騎 20km／跑 5km）</p>';
         }
 
         function renderTeam(members, week) {
