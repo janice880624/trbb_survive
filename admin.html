@@ -46,6 +46,8 @@ thead th{background:var(--soft);color:var(--mist)}
 tbody th,thead th:first-child{position:sticky;left:0;z-index:1}
 tbody th{background:var(--card);font-weight:900;box-shadow:1px 0 0 var(--line)}
 td div{line-height:1.6}
+.miss{color:#b3261e;font-weight:900}
+@media (prefers-color-scheme:dark){.miss{color:#ff9a8f}}
 .hit{color:var(--ok);font-weight:900}
 td.sum{background:var(--soft);font-weight:700}
 </style>
@@ -72,6 +74,7 @@ td.sum{background:var(--soft);font-weight:700}
 <div class="views" id="views" hidden>
     <button type="button" data-view="list" aria-pressed="true" onclick="setView('list')">名單</button>
     <button type="button" data-view="table" aria-pressed="false" onclick="setView('table')">總表</button>
+    <button type="button" data-view="points" aria-pressed="false" onclick="setView('points')">積點</button>
     <button type="button" data-view="report" aria-pressed="false" onclick="setView('report')" hidden>戰報</button>
 </div>
 <div id="teamResult"></div>
@@ -137,13 +140,99 @@ function getFormattedDate(weekNum, dayIdx) {
         function showTeam() {
             document.getElementById('views').hidden = !teamData;
             document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === teamView));
-            document.querySelector('main').classList.toggle('wide', !!teamData && teamView === 'table');
+            document.querySelector('main').classList.toggle('wide', !!teamData && (teamView === 'table' || teamView === 'points'));
             const reportTab = document.querySelector('#views [data-view="report"]');
             reportTab.hidden = !teamData || !teamData.all;
             if (!teamData) return;
             if (teamView === 'report' && teamData.all) return showReport();
+            if (teamView === 'points') return showPoints();
             const render = teamView === 'table' ? renderTable : renderTeam;
             document.getElementById('teamResult').innerHTML = render(teamData.members, teamData.week);
+        }
+
+        // --- 積點與抽獎券 ---
+        // 請假週：不算未達標，但沒滿 4 次一樣是 0 點。規則若改成請假也算未達標，把這裡改成 true
+        const LEAVE_IS_MISS = false;
+        const LAST_WEEK = 11; // 11 = 第 10 週
+        const weekStarted = w => new Date(WEEK_START_DATES[w]) <= new Date();
+        function weekClosed(w) { // 跟回報頁的截止時間一致
+            const d = new Date(WEEK_START_DATES[w]);
+            d.setDate(d.getDate() + 10);
+            return new Date() >= d;
+        }
+
+        // weeks：第 1 週起每週的 { times, leave }；closed：各週是否已截止。還沒截止的週先不算未達標
+        function scorePerson(weeks, closed) {
+            const points = weeks.map(w => w.times < 4 ? 0 : Math.min(w.times, 7));
+            const missed = weeks.filter((w, i) => closed[i] && w.times < 4 && (LEAVE_IS_MISS || !w.leave)).length;
+            const weekly = points.reduce((a, b) => a + b, 0), bonus = [20, 10][missed] || 0;
+            return { points, missed, weekly, bonus, tickets: [2, 1][missed] || 0, total: weekly + bonus, times: weeks.reduce((t, w) => t + w.times, 0) };
+        }
+
+        // 小組成績＝（每週積點＋期末加分）÷ 人數；同分比全勤率，再比實際總次數，仍相同就並列
+        function rankGroups(people) {
+            const groups = [...new Set(people.map(p => p.group))].sort().map(name => {
+                const list = people.filter(p => p.group === name), sum = key => list.reduce((t, p) => t + p[key], 0);
+                return { name, list, weekly: sum('weekly'), bonus: sum('bonus'), times: sum('times'), full: list.filter(p => !p.missed).length / list.length,
+                    score: Math.round((sum('total') / list.length + 1e-9) * 100) / 100 };
+            });
+            const compare = (a, b) => b.score - a.score || b.full - a.full || b.times - a.times;
+            const sorted = [...groups].sort(compare);
+            sorted.forEach((g, i) => { g.rank = i && !compare(sorted[i - 1], g) ? sorted[i - 1].rank : i + 1; });
+            return { groups, sorted };
+        }
+
+        async function fetchTeam(body) {
+            const res = await fetch(GAS_WEB_APP_URL, { method: 'POST', body: JSON.stringify(body) });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.locked ? '輸入錯誤次數過多，請 15 分鐘後再試' : '後台沒有提供資料');
+            return data.members;
+        }
+
+        async function showPoints() {
+            const box = document.getElementById('teamResult'), current = teamData;
+            const weeks = Object.keys(WEEK_START_DATES).map(Number).filter(w => w <= current.week && weekStarted(w));
+            if (!weeks.length) { box.innerHTML = '<p class="note">比賽還沒開始</p>'; return; }
+            if (!current.history) {
+                box.innerHTML = '<p class="note">積點計算中...</p>';
+                try {
+                    if (current.all) {
+                        current.history = await fetchTeam({ action: 'report', code: current.code, weekNumber: weeks[weeks.length - 1] });
+                    } else {
+                        // 一般組長只拿得到自己的組，逐週讀取
+                        const all = await Promise.all(weeks.map(w => w === current.week ? current.members : fetchTeam({ action: 'team', code: current.code, weekNumber: w })));
+                        current.history = all[0].map((m, i) => ({ group: m.group, name: m.name, weeks: all.map(list => ({ times: list[i].times, leave: list[i].leave })) }));
+                    }
+                } catch (e) {
+                    if (teamData === current && teamView === 'points') box.innerHTML = `<p class="note">積點讀取失敗<br>${esc(e.message)}</p>`;
+                    return;
+                }
+                if (teamData !== current || teamView !== 'points') return; // 讀取途中已切換
+            }
+            box.innerHTML = renderPoints(current.history, weeks, current.all);
+        }
+
+        function renderPoints(history, weeks, showRank) {
+            const closed = weeks.map(weekClosed);
+            const final = weeks[weeks.length - 1] === LAST_WEEK && closed.every(Boolean);
+            const people = history.map(m => ({ ...m, ...scorePerson(m.weeks, closed) }));
+            const { groups, sorted } = rankGroups(people);
+            const est = final ? '' : '（預估）';
+            const table = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+            const row = (first, cells) => `<tr><th scope="row">${first}</th>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
+            const sum = list => list.reduce((t, p) => t + p.tickets, 0);
+
+            let html = `<div class="card"><h3>${final ? '最終積點' : `目前積點（算到第 ${weeks.length} 週）`}</h3><p class="muted">${final ? '十週都已截止，以下是最終結果。' : '期末加分和抽獎券是「照目前狀況到最後」的預估；還沒截止的週先不算未達標。'}</p>
+                <p class="muted">抽獎券${est}共 ${sum(people)} 張：全勤 ${people.filter(p => !p.missed).length} 人、一週未達標 ${people.filter(p => p.missed === 1).length} 人、兩週以上 ${people.filter(p => p.missed > 1).length} 人</p>
+                ${showRank ? table(['名次', '組別', '小組成績' + est, '每週積點', '期末加分' + est, '人數', '全勤率', '實際總次數'],
+                    sorted.map(g => row(g.rank, [`<b>${esc(g.name)}</b>`, `<b>${g.score.toFixed(2)}</b>`, g.weekly, g.bonus, g.list.length, (g.full * 100).toFixed(1) + '%', g.times])).join('')) : ''}</div>`;
+
+            html += groups.map(g => `<div class="card"><h3>${esc(g.name)}${showRank ? `・第 ${g.rank} 名` : ''}</h3>
+                <p class="muted">小組成績${est} ${g.score.toFixed(2)} ＝（每週積點 ${g.weekly} ＋ 期末加分 ${g.bonus}）÷ ${g.list.length} 人</p>
+                ${table(['姓名', ...weeks.map(w => `W${w - 1}`), '每週積點', '未達標', '抽獎券', '期末加分', '合計'], g.list.map(p => row(esc(p.name), [
+                    ...p.points.map((v, i) => v ? v : p.weeks[i].leave ? '<span class="tag leave">假</span>' : closed[i] ? '<span class="miss">0</span>' : '<span class="muted">0</span>'),
+                    p.weekly, p.missed ? `<span class="miss">${p.missed} 週</span>` : '0 週', `${p.tickets} 張`, `+${p.bonus}`, `<b>${p.total}</b>`])).join(''))}</div>`).join('');
+            return html + '<p class="note">每週滿 4 次才有積點，最多 7 點；請假週不算未達標</p>';
         }
 
         // --- 每週戰報（只有組別填「全部」的通行碼看得到，後台也會再檢查一次） ---
