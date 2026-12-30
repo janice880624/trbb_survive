@@ -181,7 +181,8 @@ function getFormattedDate(weekNum, dayIdx) {
             document.getElementById('rTime').value = reportInput.time;
             document.getElementById('rMask').checked = reportInput.mask;
             updateReport();
-            drawChart(document.getElementById('reportChart'), current.report, current.week);
+            const canvas = document.getElementById('reportChart');
+            drawChart(canvas, current.report, current.week, await loadLogo());
         }
 
         // 存活：第 1 週到這週，每週都至少 4 次或請假；只要有一週沒達到就算陣亡
@@ -238,7 +239,17 @@ function getFormattedDate(weekNum, dayIdx) {
             a.click();
         }
 
-        function drawChart(canvas, r, week) {
+        // 浮水印讀不到時照樣畫圖，只是沒有背景 logo
+        function loadLogo() {
+            return new Promise(resolve => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = 'logo.png';
+            });
+        }
+
+        function drawChart(canvas, r, week, logo) {
             const c = canvas.getContext('2d'), FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
             const COLORS = { alive: '#4b1f8a', dead: '#8a2113', leave: '#d9529b' };
             const L = 128, R = 1245, T = 115, B = 884;
@@ -249,6 +260,12 @@ function getFormattedDate(weekNum, dayIdx) {
                 c.font = `${weight || 400} ${size}px ${FONT}`; c.fillStyle = color; c.textAlign = align || 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y);
             };
             c.fillStyle = '#fff'; c.fillRect(0, 0, 1350, 1010);
+            if (logo) {
+                const w = 860, h = w * logo.height / logo.width;
+                c.globalAlpha = .45;
+                c.drawImage(logo, (L + R - w) / 2, (T + B - h) / 2, w, h);
+                c.globalAlpha = 1;
+            }
             text(`生存戰第${TERM_TEXT}期第${WEEK_TEXT[week - 2]}週成績公告`, 685, 58, 62, '#000', 'center', 900);
             for (let v = 0; v <= max; v += grid) {
                 c.fillStyle = v ? '#c4c4c4' : '#000'; c.fillRect(L, B - v * unit - 1, R - L, v ? 2 : 3);
