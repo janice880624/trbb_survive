@@ -139,8 +139,8 @@
 <body class="bg-slate-50 text-slate-900 pb-32 transition-colors duration-300">
 
     <script>
-        // --- 請確認此 URL 為最新部署網址 ---
-        const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyyw_xWC_4gGFZosx5yGaZ8M8LAjEg6HX7-IzpzY7S96IVwBuZRQQ3wDuSey_mc-iOU/exec"; 
+        // --- Cloudflare Worker 網址（由 Worker 轉送到後台）---
+        const GAS_WEB_APP_URL = "https://trbb-survive.trbb226.workers.dev/"; 
         const USER_KEY = "trbb_user_remember";
     </script>
 
@@ -346,9 +346,11 @@
             // 優先從本機抓取名單快取
             const cachedMembers = localStorage.getItem("trbb_members_cache");
             if (cachedMembers) {
-                state.memberList = JSON.parse(cachedMembers);
-                updateGroups();
-                applyRememberedUser(); // 如果手機有記住人，先執行這步
+                try {
+                    state.memberList = JSON.parse(cachedMembers);
+                    updateGroups();
+                    applyRememberedUser(); // 如果手機有記住人，先執行這步
+                } catch (e) { state.memberList = []; localStorage.removeItem("trbb_members_cache"); }
             }
 
             // 非同步抓取最新名單 (秒開)
@@ -383,6 +385,7 @@
             try {
                 const response = await fetch(`${GAS_WEB_APP_URL}?action=members`);
                 const data = await response.json();
+                if (!Array.isArray(data)) throw new Error(data.error || "名單格式不正確");
                 state.memberList = data;
                 localStorage.setItem("trbb_members_cache", JSON.stringify(data));
                 updateGroups();
@@ -400,6 +403,7 @@
             try {
                 const res = await fetch(`${GAS_WEB_APP_URL}?action=user&name=${encodeURIComponent(name)}`);
                 const data = await res.json();
+                if (!data.weeklyRawData) throw new Error(data.error || "資料格式不正確");
                 state.currentUserData = data;
                 fillCurrentWeekData();
             } catch (e) { alert("讀取個人資料失敗"); }
@@ -433,7 +437,9 @@
 
             try {
                 const response = await fetch(`${GAS_WEB_APP_URL}?action=leaderboard`);
-                state.leaderboardData = await response.json();
+                const board = await response.json();
+                if (!Array.isArray(board)) throw new Error(board.error || "資料格式不正確");
+                state.leaderboardData = board;
                 renderRankings();
             } catch (e) { alert("讀取排行榜失敗"); }
             finally { loader.classList.add('hidden'); loader.classList.remove('flex'); }
@@ -712,8 +718,8 @@
             document.getElementById('loaderText').innerText = leave ? "正在送出請假..." : "正在取消請假...";
             loader.classList.add('flex'); loader.classList.remove('hidden');
             try {
-                await fetch(GAS_WEB_APP_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ action: 'leave', userName: name, weekNumber: week, leave }) });
-                // no-cors 看不到回應，重新讀取一次確認真的寫入
+                await fetch(GAS_WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: 'leave', userName: name, weekNumber: week, leave }) });
+                // 重新讀取一次確認真的寫入
                 const weeks = await fetchLeaveWeeks(name);
                 if (weeks.includes(week) !== leave) throw new Error("寫入未生效");
                 if (state.selectedName === name) state.leaveWeeks = weeks;
@@ -885,13 +891,15 @@
             text.innerText = "正在傳送回報數據...";
             loader.classList.add('flex'); loader.classList.remove('hidden');
             try {
-                await fetch(GAS_WEB_APP_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ userName: state.selectedName, weekNumber: state.weekNumber, days: state.days }) });
+                const res = await fetch(GAS_WEB_APP_URL, { method: 'POST', body: JSON.stringify({ userName: state.selectedName, weekNumber: state.weekNumber, days: state.days }) });
+                const reply = await res.text();
+                if (reply !== 'Success') throw new Error(reply); // 後台確認寫入才算成功
                 spinner.classList.add('hidden'); success.classList.remove('hidden');
                 lucide.createIcons(); text.innerText = "提交成功";
                 // 提交成功後，更新本地快取的個人數據
-                state.currentUserData.weeklyRawData[state.weekNumber] = state.days.flatMap(d => [d.swim ? d.swim/1000 : "", d.bike, d.run]);
+                if (state.currentUserData) state.currentUserData.weeklyRawData[state.weekNumber] = state.days.flatMap(d => [d.swim ? d.swim/1000 : "", d.bike, d.run]);
                 await new Promise(resolve => setTimeout(resolve, 1500));
-            } catch (e) { alert("提交失敗"); }
+            } catch (e) { console.error("Submit error:", e); alert("提交失敗，資料沒有存進去，請稍後再試"); }
             finally { loader.classList.add('hidden'); loader.classList.remove('flex'); }
         }
     </script>

@@ -51,7 +51,7 @@ summary{cursor:pointer;font-weight:900;display:flex;justify-content:space-betwee
 <div id="teamResult"></div>
 </main>
 <script>
-const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyyw_xWC_4gGFZosx5yGaZ8M8LAjEg6HX7-IzpzY7S96IVwBuZRQQ3wDuSey_mc-iOU/exec";
+const GAS_WEB_APP_URL = "https://trbb-survive.trbb226.workers.dev/";
 const WEEK_START_DATES = {
             2: "2026/12/28", 3: "2027/01/04", 4: "2027/01/11", 5: "2027/01/18", 6: "2027/01/25", 7: "2027/02/01", 8: "2027/02/08", 9: "2027/02/15", 10: "2027/02/22", 11: "2027/03/01"
         };
@@ -88,7 +88,8 @@ function getFormattedDate(weekNum, dayIdx) {
                 try { data = JSON.parse(text); } catch (e) { throw new Error("後台回應：" + text.slice(0, 200)); }
                 if (id !== teamRequestId) return;
                 if (data.teamFeature !== true) throw new Error("後台尚未更新到組長版本");
-                box.innerHTML = !data.ok ? note("通行碼不正確")
+                box.innerHTML = data.locked ? note("輸入錯誤次數過多，請 15 分鐘後再試")
+                    : !data.ok ? note("通行碼不正確")
                     : data.members.length ? renderTeam(data.members, week)
                     : note("找不到組員，請確認「組長權限」的組別名稱");
             } catch (e) {
