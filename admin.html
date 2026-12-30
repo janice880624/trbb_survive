@@ -21,7 +21,14 @@ button{background:var(--accent);color:#fff;font-weight:900;border:0;cursor:point
 .note{color:var(--mist);text-align:center;font-weight:700}
 .member{background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:8px}
 summary{cursor:pointer;font-weight:900;display:flex;justify-content:space-between;align-items:center;gap:8px}
-.views[hidden]{display:none}
+.views[hidden],.views button[hidden]{display:none}
+.report canvas{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px}
+.report label{display:block;font-weight:700;font-size:14px;margin-top:14px}
+.report label.check{display:flex;gap:8px;align-items:center}
+.report label.check input{width:20px;height:20px}
+.report textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:16px;line-height:1.6;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.report .warn{background:#ffe0b8;color:#5c2e00;border-radius:8px;padding:10px 12px;font-weight:700;font-size:14px;margin:0 0 12px}
+.report button{width:100%;margin-top:10px}
 .tag{white-space:nowrap;font-size:12px;padding:4px 8px;border-radius:8px;background:var(--card)}
 .tag.leave{background:#f4a6a6;color:#4a0b0b}
 .tag.empty{background:#ffe0b8;color:#7a3d00}
@@ -65,6 +72,7 @@ td.sum{background:var(--soft);font-weight:700}
 <div class="views" id="views" hidden>
     <button type="button" data-view="list" aria-pressed="true" onclick="setView('list')">名單</button>
     <button type="button" data-view="table" aria-pressed="false" onclick="setView('table')">總表</button>
+    <button type="button" data-view="report" aria-pressed="false" onclick="setView('report')" hidden>戰報</button>
 </div>
 <div id="teamResult"></div>
 </main>
@@ -110,7 +118,7 @@ function getFormattedDate(weekNum, dayIdx) {
                 if (id !== teamRequestId) return;
                 if (data.teamFeature !== true) throw new Error("後台尚未更新到組長版本");
                 if (data.ok && data.members.length) {
-                    teamData = { members: data.members, week };
+                    teamData = { members: data.members, week, code, all: data.all === true, report: null };
                     return showTeam();
                 }
                 box.innerHTML = data.locked ? note("輸入錯誤次數過多，請 15 分鐘後再試")
@@ -130,9 +138,142 @@ function getFormattedDate(weekNum, dayIdx) {
             document.getElementById('views').hidden = !teamData;
             document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === teamView));
             document.querySelector('main').classList.toggle('wide', !!teamData && teamView === 'table');
+            const reportTab = document.querySelector('#views [data-view="report"]');
+            reportTab.hidden = !teamData || !teamData.all;
             if (!teamData) return;
+            if (teamView === 'report' && teamData.all) return showReport();
             const render = teamView === 'table' ? renderTable : renderTeam;
             document.getElementById('teamResult').innerHTML = render(teamData.members, teamData.week);
+        }
+
+        // --- 每週戰報（只有組別填「全部」的通行碼看得到，後台也會再檢查一次） ---
+        const TERM = '20', TERM_TEXT = '二十';
+        const WEEK_TEXT = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+        const reportInput = { intro: '大家加油!!!', time: '', mask: true };
+
+        async function showReport() {
+            const box = document.getElementById('teamResult'), current = teamData;
+            if (!current.report) {
+                box.innerHTML = '<p class="note">戰報產生中...</p>';
+                try {
+                    const res = await fetch(GAS_WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: 'report', code: current.code, weekNumber: current.week }) });
+                    const data = await res.json();
+                    if (!data.ok) throw new Error(data.locked ? '輸入錯誤次數過多，請 15 分鐘後再試' : '後台沒有提供戰報資料');
+                    current.report = summarize(data.members);
+                } catch (e) {
+                    if (teamData === current && teamView === 'report') box.innerHTML = `<p class="note">戰報讀取失敗<br>${esc(e.message)}</p>`;
+                    return;
+                }
+                if (teamData !== current || teamView !== 'report') return; // 讀取途中已切換
+            }
+            const deadline = new Date(WEEK_START_DATES[current.week]);
+            deadline.setDate(deadline.getDate() + 10); // 跟回報頁的截止時間一致
+            box.innerHTML = `<div class="card report">
+                ${new Date() < deadline ? `<p class="warn">這週的回報到 ${deadline.getMonth() + 1}/${deadline.getDate()} 00:00 才截止，還沒填滿 4 次的人會先算陣亡，公告前請重新查看。</p>` : ''}
+                <canvas id="reportChart" width="1350" height="1010" role="img" aria-label="各組存活、陣亡、請假人數"></canvas>
+                <button type="button" onclick="downloadChart()">下載圖片</button>
+                <label>開場白<textarea id="rIntro" rows="2" oninput="updateReport()"></textarea></label>
+                <label>時間英雄榜（選填，整段貼上）<textarea id="rTime" rows="4" oninput="updateReport()" placeholder="試算表沒有運動時間，需要自己貼上；留空就不會出現"></textarea></label>
+                <label class="check"><input id="rMask" type="checkbox" onchange="updateReport()">姓名中間用 O 遮住</label>
+                <label>公告文字（可以直接修改，再複製）<textarea id="rText" rows="24"></textarea></label>
+                <button type="button" id="rCopy" onclick="copyReport()">複製公告文字</button></div>`;
+            document.getElementById('rIntro').value = reportInput.intro;
+            document.getElementById('rTime').value = reportInput.time;
+            document.getElementById('rMask').checked = reportInput.mask;
+            updateReport();
+            drawChart(document.getElementById('reportChart'), current.report, current.week);
+        }
+
+        // 存活：第 1 週到這週，每週都至少 4 次或請假；只要有一週沒達到就算陣亡
+        function summarize(members) {
+            const people = members.map(m => {
+                const missed = m.weeks.findIndex(w => !w.leave && w.times < 4), now = m.weeks[m.weeks.length - 1];
+                return { ...m, dead: missed >= 0, newDead: missed === m.weeks.length - 1, onLeave: missed < 0 && now.leave, times: now.times };
+            });
+            const count = (list, key) => list.filter(p => p[key]).length;
+            const groups = [...new Set(people.map(p => p.group))].sort().map(g => {
+                const list = people.filter(p => p.group === g), dead = count(list, 'dead'), leave = count(list, 'onLeave');
+                return { name: g, dead, leave, alive: list.length - dead - leave };
+            });
+            return { people, groups, total: people.length, dead: count(people, 'dead'), newDead: count(people, 'newDead'), leave: count(people, 'onLeave') };
+        }
+
+        function maskName(name) {
+            const chars = [...name];
+            if (/^[\x00-\x7F]+$/.test(name)) return name.split(' ')[0] + (name.includes(' ') ? ' O' : '');
+            return chars.length < 3 ? chars[0] + 'O' : chars[0] + 'O'.repeat(chars.length - 2) + chars[chars.length - 1];
+        }
+
+        function updateReport() {
+            reportInput.intro = document.getElementById('rIntro').value;
+            reportInput.time = document.getElementById('rTime').value;
+            reportInput.mask = document.getElementById('rMask').checked;
+            const r = teamData.report, w = teamData.week;
+            const top = (icon, key, unit) => {
+                const list = r.people.filter(p => p[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 3);
+                return `${icon}\n` + (list.map((p, i) => `Top${i + 1} ${reportInput.mask ? maskName(p.name) : p.name}(${p.group}) ${+p[key].toFixed(3)}${unit}`).join('\n') || '尚無紀錄');
+            };
+            document.getElementById('rText').value = [
+                `📢📢 鐵人生存戰 第${TERM}期第${w - 1}週（${getFormattedDate(w, 0)}-${getFormattedDate(w, 6)}）成績公告📢📢`,
+                reportInput.intro.trim(),
+                `#參賽人數：${r.total}人`, `#本週陣亡人數：${r.newDead}人`, `#存活人數：${r.total - r.dead}人`, `#陣亡總人數：${r.dead}人`, `#本週請假人數：${r.leave}人`,
+                `第${w - 1}週榜單🥇🥈🥉如下：`, '🎖️🎖️個人英雄榜🎖️🎖️',
+                top('🏊‍♀️游泳', 'swim', 'Km'), top('🚴‍♀️騎車', 'bike', 'Km'), top('🏃🏻‍♂️跑步', 'run', 'Km'), top('🚴‍♀️🏃🏻‍♀️總運動次數', 'times', '次'),
+                reportInput.time.trim()
+            ].filter(Boolean).join('\n');
+        }
+
+        async function copyReport() {
+            const area = document.getElementById('rText'), btn = document.getElementById('rCopy');
+            try { await navigator.clipboard.writeText(area.value); }
+            catch (e) { area.select(); document.execCommand('copy'); }
+            btn.textContent = '已複製';
+            setTimeout(() => { btn.textContent = '複製公告文字'; }, 1500);
+        }
+
+        function downloadChart() {
+            const a = document.createElement('a');
+            a.download = `生存戰第${TERM}期第${teamData.week - 1}週.png`;
+            a.href = document.getElementById('reportChart').toDataURL('image/png');
+            a.click();
+        }
+
+        function drawChart(canvas, r, week) {
+            const c = canvas.getContext('2d'), FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+            const COLORS = { alive: '#4b1f8a', dead: '#8a2113', leave: '#d9529b' };
+            const L = 128, R = 1245, T = 115, B = 884;
+            const bars = [...r.groups, { name: '陣亡', alive: 0, dead: r.dead, leave: 0 }];
+            const max = Math.max(5, Math.ceil(Math.max(...bars.map(b => b.alive + b.dead + b.leave)) / 5) * 5);
+            const grid = max > 40 ? 10 : 5, unit = (B - T) / max;
+            const text = (s, x, y, size, color, align, weight) => {
+                c.font = `${weight || 400} ${size}px ${FONT}`; c.fillStyle = color; c.textAlign = align || 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y);
+            };
+            c.fillStyle = '#fff'; c.fillRect(0, 0, 1350, 1010);
+            text(`生存戰第${TERM_TEXT}期第${WEEK_TEXT[week - 2]}週成績公告`, 685, 58, 62, '#000', 'center', 900);
+            for (let v = 0; v <= max; v += grid) {
+                c.fillStyle = v ? '#c4c4c4' : '#000'; c.fillRect(L, B - v * unit - 1, R - L, v ? 2 : 3);
+                text(String(v), 95, B - v * unit, 31, '#000', 'right');
+            }
+            const slot = (R - L) / bars.length, width = Math.min(slot * .71, 90);
+            bars.forEach((b, i) => {
+                const x = L + slot * (i + .5), sum = b.alive + b.dead + b.leave;
+                text(b.name, x, 917, 31, '#000');
+                if (!sum) return;
+                c.save();
+                c.beginPath(); c.roundRect(x - width / 2, B - sum * unit, width, sum * unit, [Math.min(30, sum * unit), Math.min(30, sum * unit), 0, 0]); c.clip();
+                let base = B;
+                ['alive', 'dead', 'leave'].forEach(k => { const h = b[k] * unit; c.fillStyle = COLORS[k]; c.fillRect(x - width / 2, base - h, width, h); base -= h; });
+                c.restore();
+                base = B;
+                ['alive', 'dead', 'leave'].forEach(k => {
+                    const h = b[k] * unit;
+                    if (h) text(String(b[k]), x, base - h + Math.min(h / 2, 38), Math.min(36, h * .85), '#fff');
+                    base -= h;
+                });
+            });
+            [['alive', '存活人數', 271], ['dead', '陣亡人數', 599], ['leave', '請假', 926]].forEach(([k, label, x]) => {
+                c.fillStyle = COLORS[k]; c.fillRect(x, 961, 28, 28); text(label, x + 48, 976, 30, '#000', 'left');
+            });
         }
 
         // 總表：一人一列，七天加本週合計；達到門檻的項目用綠色粗體
