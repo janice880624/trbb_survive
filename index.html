@@ -141,6 +141,35 @@
         .bd-card td small { display:block; }
         .bd-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
         .bd-chips span { background:var(--soft); border-radius:4px; padding:4px 10px; font-size:12px; }
+        /* 環島任務 */
+        .qs { --sea:#cfe6f3; --land:#f6f1dc; --shore:#7fa58c; --road:#8a9aa3; }
+        :root[data-theme="dark"] .qs { --sea:#16303f; --land:#33453c; --shore:#5f8a72; --road:#8fa3ad; }
+        .qs-bar { display:flex; gap:6px; margin-bottom:8px; }
+        .qs-bar button { flex:1; padding:9px 4px; border-radius:8px; font-size:13px; font-weight:900; background:var(--card2); color:var(--ink); }
+        .qs-bar button[aria-pressed="true"] { background:var(--accent); color:var(--on-accent); }
+        .qs-body { display:grid; align-items:start; gap:14px; grid-template-columns:minmax(0,1fr); margin-top:12px; }
+        .qs-map { background:var(--sea); border-radius:10px; overflow:hidden; }
+        .qs-map svg { display:block; width:100%; max-height:560px; }
+        .qs-map text { fill:var(--ink); font-size:11px; font-weight:700; }
+        .qs-road { fill:none; stroke:var(--road); stroke-width:3; stroke-dasharray:1 6; stroke-linecap:round; }
+        .qs-done { fill:none; stroke:#e65100; stroke-width:5; stroke-linecap:round; stroke-linejoin:round; }
+        .qs-stop { fill:var(--card); stroke:var(--road); stroke-width:2; }
+        .qs-stop.on { fill:#e65100; stroke:#fff; }
+        .qs-pin circle { fill:#0b75b8; stroke:#fff; stroke-width:2.5; }
+        .qs-map .qs-pin text { fill:#fff; text-anchor:middle; font-weight:900; }
+        .qs-map .qs-hero text { font-size:19px; }
+        .qs-hero circle { fill:#fff; stroke:#e65100; stroke-width:3; }
+        .qs-big { font-size:30px; font-weight:900; line-height:1.2; }
+        .qs-info p { font-size:13px; margin-top:4px; }
+        .qs-info .bd-bar { height:12px; margin:12px 0 4px; }
+        .qs-info .bd-bar i { background:#e65100; }
+        .qs-badges { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+        .qs-badges span { font-size:12px; font-weight:700; padding:4px 10px; border-radius:99px; background:var(--card2); color:var(--mist); }
+        .qs-badges .on { background:#e65100; color:#fff; }
+        .qs-rank { display:grid; grid-template-columns:26px 1fr auto; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
+        .qs-rank > b:first-child { width:24px; height:24px; border-radius:50%; background:#0b75b8; color:#fff; display:grid; place-items:center; font-size:12px; }
+        .qs-rank div span { display:inline-block; margin-left:4px; color:var(--mist); font-size:12px; }
+        @media (min-width:768px) { .qs-body { grid-template-columns:minmax(0,5fr) minmax(0,6fr); } }
         .bd-note { text-align:center; color:var(--mist); font-size:13px; padding:20px; }
         @media (min-width:768px) { .bd-kpis { grid-template-columns:repeat(6,minmax(0,1fr)); } .bd-grid, .bd-grid.two { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media (min-width:1024px) { .bd-grid.wide { grid-template-columns:minmax(0,3fr) minmax(0,2fr); } }
@@ -513,7 +542,9 @@
                 const get = async action => (await fetch(`${GAS_WEB_APP_URL}?action=${action}`)).json();
                 const [data, weekly] = await Promise.all([get('dashboard'), get('leaderboard').catch(() => [])]);
                 if (!data || data.dashboardFeature !== true) throw new Error("後台尚未更新");
-                box.innerHTML = renderBoard(data.rows, Array.isArray(weekly) ? weekly : []);
+                questData = Array.isArray(weekly) ? weekly : [];
+                box.innerHTML = renderBoard(data.rows, questData);
+                renderQuest(true);
                 boardLoaded = true;
             } catch (e) {
                 box.innerHTML = '<p class="bd-note">資料讀取失敗，切換分頁可再試一次</p>';
@@ -544,6 +575,8 @@
             ];
             let html = `<div class="bd-head"><h2>戰況儀表板</h2><span>截至第 ${e(week)} 週</span></div>
                 <div class="bd-kpis">${kpis.map(x => `<div><span>${x[0]}</span><div class="bd-tile ${x[3]}"><strong>${e(x[1])}</strong><em>${e(x[2])}</em></div></div>`).join('')}</div>`;
+
+            if (weekly.length) html += '<section class="bd-card qs" id="quest"></section>';
 
             // 每週趨勢（第 1 週起；weekSelect 的 2 = 第 1 週）
             const last = Math.min(num(week), 10);
@@ -609,6 +642,119 @@
             return html;
         }
 
+        // --- 環島任務：把累計里程畫成地圖上的位置（路線為示意，里程依全長等比例換算） ---
+        const TAIWAN = "M276.9 60.1L267.1 72.4L264.9 82.3L266.6 92.6L266.2 99.8L267.5 102.5L273.9 105.8L269.2 106.8L270.9 111.9L270.5 114.5L267.5 117.2L269.2 120.9L264.9 123.5L261.9 127.3L261.9 131.9L259.3 140.2L261.1 143.3L252.1 153.4L252.1 154.9L247.8 158.4L245.2 166.6L241.3 173.6L243.9 181.5L241.3 187.4L233.2 223.4L231.1 227.8L224.2 268.9L217.8 280.5L216.5 294.5L214.3 299.1L210.5 302.7L204.5 318.9L199.4 326.8L191.6 333.8L191.6 339.3L190.4 342.2L186.1 347L172.4 358L169.4 365.4L162.9 375.1L159.9 388.3L154.8 398.6L154.8 436.3L152.6 442.3L149.6 445.1L150.1 455.9L147.9 452.8L141.5 448.9L137.6 448L136.8 451.9L133.4 450.2L133.8 446L131.2 441.6L131.2 433.3L132.9 428.9L123.9 405.2L117.9 394.9L111.5 390.7L111.1 388.3L97.8 380.1L95.2 380.6L89.6 376L84.1 368.1L89.6 375.1L89.2 371.8L79.4 360L78.5 357.8L80.2 353.8L73.8 340.4L74.2 334.3L70.8 328.6L69.5 319.6L66.9 316L69.1 314.5L69.9 309.5L66.9 309L65.2 312.5L63.5 312.5L62.6 307.3L60.9 306.4L60.1 307.3L57.9 309L56.2 306.2L57.1 303.5L61.4 302.2L61.8 300.9L57.1 299.1L57.1 298.3L60.5 298.3L57.1 293.9L57.5 292.1L60.5 289.9L59.2 286.6L63.5 275.4L64.8 275.2L63.1 274.1L63.9 272.1L67.8 271.7L67.4 270.2L64.4 270.6L64.4 269.1L65.6 266.7L69.5 266.4L66.1 258.1L66.9 255.5L65.6 254.8L68.6 249.5L64.8 249.8L64.8 245.8L66.9 243.6L66.9 230.7L70.4 222.5L72.5 212.9L79.4 203.9L80.6 199.3L84.9 194.9L90.5 180.6L99.1 170.9L100.4 163.7L108.5 153.6L111.1 145L117.9 130.8L127.4 120.7L132.9 105.8L136.8 103.8L138.5 100.5L142.8 97L148.4 97L147.9 94.3L153.9 86.9L158.2 77.2L157.4 74.8L160.4 68.4L163.4 65.8L164.6 61.2L172.8 49.8L176.2 46.9L184.4 44.3L189.9 40.6L208.3 36.6L213.9 32.9L218.2 33.3L220.3 36.4L221.6 35.7L220.3 33.3L216.1 29.8L220.8 22.1L228.5 17.3L238.3 16.6L246.5 27.8L250.3 27.4L249.5 30.2L252.9 33.1L276.9 39.7L276.1 44.9L278.6 50.7L284.2 50.7L288.9 53.3Z";
+        const at = (lon, lat) => [(lon - 120) * 119.04 + 50, (25.35 - lat) * 130 + 8]; // 經緯度 → 圖上座標
+        const WEST = [['台北', 121.52, 25.05, 'l'], ['桃園', 121.28, 24.96], ['新竹', 120.98, 24.8, 'l'], ['苗栗', 120.82, 24.56], ['台中', 120.68, 24.14, 'l'], ['彰化', 120.54, 24.06], ['斗六', 120.54, 23.71], ['嘉義', 120.45, 23.48, 'l'], ['台南', 120.23, 22.99, 'l'], ['高雄', 120.34, 22.64, 'l'], ['枋寮', 120.61, 22.38], ['楓港', 120.72, 22.2]];
+        const stops = list => list.map(([name, lon, lat, side]) => ({ name, side, p: at(lon, lat) }));
+        const QUESTS = {
+            bike: { tab: '🚴 騎車環島', hero: '🚴', km: 960, unit: '圈', verb: '環島', stops: stops([...WEST, ['大武', 120.88, 22.36], ['台東', 121.13, 22.77, 'r'], ['玉里', 121.31, 23.33], ['花蓮', 121.58, 23.98, 'r'], ['蘇澳', 121.83, 24.59], ['宜蘭', 121.75, 24.75, 'r'], ['福隆', 121.92, 25.01], ['基隆', 121.74, 25.12, 'r'], ['台北', 121.52, 25.05]]) },
+            run: { tab: '🏃 跑到墾丁', hero: '🏃', km: 450, unit: '趟', verb: '台北→墾丁', stops: stops([...WEST, ['恆春', 120.75, 22.0], ['墾丁', 120.8, 21.95, 'r']]) },
+            swim: { tab: '🏊 橫渡日月潭', hero: '🏊', km: 3, unit: '趟', verb: '橫渡日月潭', lake: true,
+                stops: [{ name: '朝霧碼頭', side: 't', p: [52, 95] }, { name: '1 km', side: 'b', p: [122, 125] }, { name: '2 km', side: 't', p: [198, 92] }, { name: '伊達邵', side: 't', p: [272, 120] }] }
+        };
+        let questData = [], questSport = 'bike', questWho = 'all', questFrame = 0;
+
+        function setQuest(key, value) {
+            if (key === 'sport') questSport = value; else questWho = value;
+            renderQuest(true);
+        }
+
+        // 走了 km 公里後的位置：第幾趟、在哪兩站之間、離下一站多遠
+        function locate(quest, km) {
+            const segs = quest.stops.slice(1).map((s, i) => Math.hypot(s.p[0] - quest.stops[i].p[0], s.p[1] - quest.stops[i].p[1]));
+            const total = segs.reduce((a, b) => a + b, 0);
+            const laps = Math.floor(km / quest.km + 1e-9);
+            const inLap = Math.max(km - laps * quest.km, 0);
+            let left = inLap / quest.km * total, i = 0;
+            while (i < segs.length - 1 && left >= segs[i]) left -= segs[i++];
+            const a = quest.stops[i].p, b = quest.stops[i + 1].p, f = Math.min(left / segs[i], 1);
+            return { laps, inLap, i, p: [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], from: quest.stops[i].name, to: quest.stops[i + 1].name, toNext: (segs[i] - left) / total * quest.km };
+        }
+
+        function renderQuest(animate) {
+            const box = document.getElementById('quest');
+            if (!box) return;
+            cancelAnimationFrame(questFrame);
+            const e = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+            const fmt = n => (+n.toFixed(1)).toLocaleString();
+            const q = QUESTS[questSport];
+            // 只算正式賽程（weeklyStats 的 1 是測試週）
+            const sum = list => list.reduce((t, p) => t + Object.entries(p.weeklyStats).reduce((s, [w, v]) => s + (w === '1' ? 0 : v[questSport] || 0), 0), 0);
+            const bar = (items, key, now) => `<div class="qs-bar">${items.map(([v, label]) => `<button type="button" aria-pressed="${v === now}" onclick="setQuest('${key}','${v}')">${label}</button>`).join('')}</div>`;
+            const head = `<h3>環島任務</h3>${bar(Object.entries(QUESTS).map(([k, v]) => [k, v.tab]), 'sport', questSport)}${bar([['all', '全團'], ['team', '各組'], ['me', '我自己']], 'who', questWho)}`;
+
+            const me = questData.filter(p => p.name === state.selectedName);
+            if (questWho === 'me' && !me.length) {
+                box.innerHTML = head + '<p class="bd-note">先到「回報」頁選自己的名字，就能看到你走到哪裡</p>';
+                return;
+            }
+
+            const teams = questWho !== 'team' ? [] : [...new Set(questData.map(p => p.group))].map(g => {
+                const list = questData.filter(p => p.group === g), km = sum(list);
+                return { g, km, at: locate(q, km) };
+            }).sort((a, b) => b.km - a.km);
+            const km = sum(questWho === 'me' ? me : questData);
+            const pos = locate(q, km);
+
+            const line = pts => 'M' + pts.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L');
+            const label = s => {
+                if (!s.side) return '';
+                const [dx, dy, anchor] = { l: [-9, 4, 'end'], r: [9, 4, 'start'], t: [0, -13, 'middle'], b: [0, 29, 'middle'] }[s.side];
+                return `<text x="${s.p[0] + dx}" y="${s.p[1] + dy}" text-anchor="${anchor}">${s.name}</text>`;
+            };
+            const base = q.lake
+                ? '<path d="M18 104C22 62 78 52 118 74S178 42 226 58S312 88 304 128S246 178 196 158S132 190 84 168S14 146 18 104Z" fill="#7cc0e2" fill-opacity=".55" stroke="var(--shore)" stroke-width="3"/>'
+                : `<path d="${TAIWAN}" fill="var(--land)" stroke="var(--shore)" stroke-width="1.5" stroke-linejoin="round"/>`;
+            // 各組位置太近時把圓標推開，再用細線連回真正的位置
+            const pins = teams.map(t => ({ ...t, x: t.at.p[0], y: t.at.p[1] }));
+            for (let n = 0; n < 80; n++) pins.forEach((a, i) => pins.slice(i + 1).forEach(b => {
+                const dx = b.x - a.x || .1, dy = b.y - a.y || .1, d = Math.hypot(dx, dy), push = (23 - d) / 2;
+                if (push > 0) { a.x -= dx / d * push; a.y -= dy / d * push; b.x += dx / d * push; b.y += dy / d * push; }
+            }));
+            const [vw, vh] = q.lake ? [324, 200] : [324, 468];
+            pins.forEach(p => { p.x = Math.min(Math.max(p.x, 13), vw - 13); p.y = Math.min(Math.max(p.y, 13), vh - 13); });
+            const solo = questWho !== 'team';
+            const svg = `<svg viewBox="0 0 ${vw} ${vh}" role="img" aria-label="${solo ? `目前在${pos.from}到${pos.to}之間` : '各組目前位置'}">${base}
+                <path class="qs-road" d="${line(q.stops.map(s => s.p))}"/><path class="qs-done" d=""/>
+                ${q.stops.map((s, i) => `<circle class="qs-stop" data-i="${i}" cx="${s.p[0]}" cy="${s.p[1]}" r="4"/>${label(s)}`).join('')}
+                ${pins.map(p => `<line x1="${p.at.p[0]}" y1="${p.at.p[1]}" x2="${p.x}" y2="${p.y}" stroke="#0b75b8"/>`).join('')}
+                ${pins.map(p => `<g class="qs-pin"><circle cx="${p.x}" cy="${p.y}" r="11"/><text x="${p.x}" y="${p.y + 4}">${e(p.g)}</text></g>`).join('')}
+                ${solo ? `<g class="qs-pin qs-hero"><circle r="16"/><text y="7">${q.hero}</text></g>` : ''}</svg>`;
+
+            const where = l => l.inLap < .05 ? `${q.stops[0].name}出發` : `${l.from} → ${l.to}`;
+            const info = solo ? `
+                <div class="bd-hint">${questWho === 'me' ? e(state.selectedName) : '全團'}累計 ${fmt(km)} km</div>
+                <div class="qs-big">第 ${(pos.laps + 1).toLocaleString()} ${q.unit}${q.lake ? '' : `・${pos.from}`}</div>
+                <p>${pos.laps ? `已完成${q.verb} ${pos.laps.toLocaleString()} ${q.unit}，` : ''}現在在 <b>${where(pos)}</b></p>
+                <p>再 <b>${fmt(Math.max(pos.toNext, .1))} km</b> 抵達${pos.to}</p>
+                <div class="bd-bar"><i style="width:${pos.inLap / q.km * 100}%"></i></div>
+                <div class="bd-hint">這一${q.unit} ${fmt(pos.inLap)} / ${q.km} km</div>
+                <div class="qs-badges">${q.stops.slice(1).map((s, i) => `<span class="${i < pos.i ? 'on' : ''}">${i < pos.i ? '✓ ' : ''}${i === q.stops.length - 2 && !q.lake && questSport === 'bike' ? '回到台北' : s.name}</span>`).join('')}</div>`
+                : teams.map(t => `<div class="qs-rank"><b>${e(t.g)}</b><div><b>第 ${t.at.laps + 1} ${q.unit}</b> <span>${where(t.at)}</span></div><b>${fmt(t.km)} km</b></div>`).join('');
+            box.innerHTML = `${head}<div class="qs-body"><div class="qs-map">${svg}</div><div class="qs-info">${info}</div></div><p class="bd-hint" style="margin-top:10px">地圖與路線為示意，位置依${q.verb} ${q.km} km 等比例換算</p>`;
+            if (!solo) return;
+
+            // 角色從起點走到目前位置
+            const hero = box.querySelector('.qs-hero'), done = box.querySelector('.qs-done'), dots = box.querySelectorAll('.qs-stop');
+            const draw = d => {
+                const l = locate(q, d);
+                hero.setAttribute('transform', `translate(${l.p[0].toFixed(1)} ${l.p[1].toFixed(1)})`);
+                done.setAttribute('d', line([...q.stops.slice(0, l.i + 1).map(s => s.p), l.p]));
+                dots.forEach((c, i) => c.classList.toggle('on', i <= l.i));
+            };
+            if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return draw(pos.inLap);
+            let start = 0;
+            const step = now => {
+                start = start || now;
+                const t = Math.min((now - start) / 1600, 1);
+                draw(pos.inLap * (1 - Math.pow(1 - t, 3)));
+                if (t < 1) questFrame = requestAnimationFrame(step);
+            };
+            draw(0);
+            questFrame = requestAnimationFrame(step);
+        }
+
         function switchTab(tab) {
             ['report', 'board', 'results'].forEach(t => {
                 const btn = document.getElementById(`tab-${t}-btn`);
@@ -618,7 +764,7 @@
             document.getElementById('page-report').classList.toggle('hidden', tab !== 'report');
             document.getElementById('page-results').classList.toggle('hidden', tab !== 'results');
             document.getElementById('page-board').classList.toggle('hidden', tab !== 'board');
-            if(tab === 'board') loadBoard();
+            if(tab === 'board') { if (boardLoaded) renderQuest(true); else loadBoard(); }
             document.getElementById('submitBar').classList.toggle('hidden', tab !== 'report');
             if(tab === 'results') syncLeaderboardData();
         }
